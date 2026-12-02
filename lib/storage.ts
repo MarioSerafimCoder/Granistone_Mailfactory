@@ -7,7 +7,7 @@ import { demoCampaigns, upgradeDemoCampaign } from '@/data/demo';
 import { emptyContent, languageStates } from '@/campaigns/model';
 import type { SyncMetadata } from '@/types/workspace';
 import { templates, getTemplate } from '@/templates/registry';
-import { campaignTypes, statuses, type BrandSettings, type Campaign } from '@/types/campaign';
+import { campaignTypes, statuses, type BlockId, type BrandSettings, type Campaign } from '@/types/campaign';
 
 export const STORAGE_KEY = 'granistone-mail-studio:v2';
 export const LEGACY_STORAGE_KEY = 'granistone-mail-studio:v1';
@@ -64,6 +64,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
 export function isCampaign(value: unknown): value is Campaign {
   if (record(value) && !validRichFields(value.richFields, Object.keys(emptyContent()).filter(k => !/Url|Image|Alt/.test(k)))) return false;
   if (record(value) && ((value.sections !== undefined && !sectionsValid(value.sections)) || (value.design !== undefined && !designValid(value.design)))) return false;
+  if (record(value) && value.templateLayout !== undefined && (value.templateLayout !== true || !Array.isArray(value.sections))) return false;
   if (
     !record(value) ||
     !['id', 'title', 'date', 'audience', 'objective', 'notes', 'updatedAt'].every(
@@ -93,17 +94,19 @@ export function isCampaign(value: unknown): value is Campaign {
     const state = (value.languageState as Record<string, unknown>)[lang];
     return record(state) && statuses.includes(state.status as Campaign['status']) && typeof state.updatedAt === 'string';
   }))) return false;
-  const allowed = getTemplate(value.template as Campaign['template']).blocks;
+  return templateBlocksValid(value.blocks, getTemplate(value.template as Campaign['template']).blocks);
+}
+
+export function templateBlocksValid(value: unknown, allowed: BlockId[]): value is Campaign['blocks'] {
   return (
-    Array.isArray(value.blocks) &&
-    value.blocks.length > 0 &&
-    value.blocks.length <= allowed.length &&
-    new Set(value.blocks.map((block) => (record(block) ? block.id : undefined))).size ===
-      value.blocks.length &&
-    value.blocks.every(
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= allowed.length &&
+    new Set(value.map((block) => (record(block) ? block.id : undefined))).size === value.length &&
+    value.every(
       (block) =>
         record(block) &&
-        allowed.includes(block.id as (typeof allowed)[number]) &&
+        allowed.includes(block.id as BlockId) &&
         typeof block.enabled === 'boolean',
     )
   );

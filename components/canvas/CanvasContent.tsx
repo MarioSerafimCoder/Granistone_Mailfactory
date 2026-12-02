@@ -1,11 +1,12 @@
 'use client';
 import type { CSSProperties, ReactNode } from 'react';
-import type { Campaign, Language } from '@/types/campaign';
+import type { Campaign, Language, TemplateRowId } from '@/types/campaign';
 import type { Background, Section } from '@/types/design';
 import { blockRegistry } from '@/blocks/registry';
 import { fieldDocument, updateLegacyText, updateSectionText } from '@/lib/canvas-model';
 import { resolveBackground } from '@/lib/tokens/backgrounds';
 import { safeUrl } from '@/lib/safety';
+import { newsletterPairs, usesTemplateLayout } from '@/templates/layout';
 import InlineText from './InlineText';
 
 export type CanvasSelection = { id: string; field?: string; kind: 'block' | 'text' | 'image' };
@@ -61,9 +62,11 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
   return <div className={`canvas-section-content canvas-type-${section.type}`} style={{ ...backgroundStyle(section.settings.background), color: section.settings.textColor, padding: section.settings.padding, textAlign: section.settings.alignment }}>{content}</div>;
 }
 
-export function LegacyContent({ campaign, language, readOnly, onChange, onSelect, onUndo, onRedo }: {
+export function TemplateContent({ campaign, language, readOnly, onChange, onSelect, onUndo, onRedo, children }: {
   campaign: Campaign; language: Language; readOnly: boolean; onChange: (patch: Partial<Campaign>, group?: string) => void; onSelect: (s: CanvasSelection) => void; onUndo: () => void; onRedo: () => void;
+  children: (original: Partial<Record<TemplateRowId, ReactNode>>) => ReactNode;
 }) {
+  if (!usesTemplateLayout(campaign)) return children({});
   const c = campaign.content[language];
   const has = (id: string) => campaign.blocks.some(b => b.id === id && b.enabled);
   const text = (field: string, label: string, kind: 'title' | 'text' | 'body' | 'button' | 'kicker' = 'text') => <InlineText key={field + language} label={label} kind={kind} links={field !== 'articleTitle' && kind !== 'button'} readOnly={readOnly}
@@ -78,24 +81,33 @@ export function LegacyContent({ campaign, language, readOnly, onChange, onSelect
   const specs = has('specs') ? campaign.template === 'product-commercial' ? <div className="canvas-commercial-specs">{text('materialName', 'Material', 'title')}<div className="canvas-spec-columns"><div><small>{featureLabel}</small>{text('features', 'Características')}</div><div><small>{applicationLabel}</small>{text('applications', 'Aplicações')}</div></div></div> : <div className="canvas-specs">{campaign.template !== 'product-architect' && text('materialName', 'Material', 'title')}<small>{featureLabel}</small>{text('features', 'Características')}<small>{applicationLabel}</small>{text('applications', 'Aplicações')}</div> : null;
   const row = (node: ReactNode, full = false) => node ? <div className={`canvas-legacy-row${full ? ' full' : ''}`}>{node}</div> : null;
   const columns = (a: ReactNode, b: ReactNode) => <div className="canvas-columns"><div>{a}</div><div>{b}</div></div>;
-  let content: ReactNode;
+  let original: Partial<Record<TemplateRowId, ReactNode>>;
   switch (campaign.template) {
-    case 'institutional': content = <>{row(photo('hero'), true)}{row(heading('center'))}{row(body)}{row(button)}</>; break;
-    case 'product-architect': content = <>{row(photo('hero'))}{row(heading())}{row(body)}{row(columns(photo('application'), specs))}{row(button)}</>; break;
-    case 'product-commercial': content = <>{row(columns(photo('hero'), <>{heading()}{body}{button}</>))}{row(specs)}{has('availability') && row(<div className="canvas-availability"><small>{language === 'en' ? 'COMMERCIAL AVAILABILITY' : language === 'es' ? 'DISPONIBILIDAD COMERCIAL' : 'DISPONIBILIDADE COMERCIAL'}</small>{text('availability', 'Disponibilidade')}</div>)}</>; break;
-    case 'notice': content = <>{row(heading(campaign.alignment === 'left' ? 'center' : campaign.alignment))}{row(photo('hero'))}{row(<div className="canvas-notice" style={{ textAlign: campaign.alignment === 'left' ? 'center' : campaign.alignment }}>{body}</div>)}</>; break;
+    case 'institutional':
+      original = { hero: row(photo('hero'), true), heading: row(heading('center')), body: row(body), cta: row(button) };
+      break;
+    case 'product-architect':
+      original = { hero: row(photo('hero')), heading: row(heading()), body: row(body), application: row(columns(photo('application'), specs)), cta: row(button) };
+      break;
+    case 'product-commercial':
+      original = {
+        heading: row(columns(photo('hero'), <>{heading()}{body}{button}</>)), specs: row(specs),
+        availability: has('availability') && row(<div className="canvas-availability"><small>{language === 'en' ? 'COMMERCIAL AVAILABILITY' : language === 'es' ? 'DISPONIBILIDAD COMERCIAL' : 'DISPONIBILIDADE COMERCIAL'}</small>{text('availability', 'Disponibilidade')}</div>),
+      };
+      break;
+    case 'notice': {
+      const alignment = campaign.alignment === 'left' ? 'center' : campaign.alignment;
+      original = { heading: row(heading(alignment)), hero: row(photo('hero')), body: row(<div className="canvas-notice" style={{ textAlign: alignment }}>{body}</div>) };
+      break;
+    }
     default: {
-      const modules: Record<string, ReactNode> = { hero: photo('hero'), application: photo('application'), body, specs, cta: button };
-      for (const field of ['article', 'event', 'project']) modules[field] = <><hr />{text(field + 'Title', field === 'article' ? 'Título do artigo' : field === 'event' ? 'Título do evento' : 'Título do projeto', 'title')}{text(field + 'Text', field === 'article' ? 'Texto do artigo' : field === 'event' ? 'Texto do evento' : 'Texto do projeto')}</>;
-      const blocks = campaign.blocks.filter(b => b.enabled), rows: ReactNode[] = [];
-      for (let i = 0; i < blocks.length; i++) {
-        const id = blocks[i].id, next = blocks[i + 1]?.id;
-        const paired = (id === 'application' && next === 'article') || (id === 'event' && next === 'project');
-        rows.push(<div key={id}>{row(paired ? columns(modules[id], modules[next]) : modules[id])}</div>);
-        if (paired) i++;
-      }
-      content = <>{row(heading('left'))}{rows}</>;
+      const modules: Partial<Record<TemplateRowId, ReactNode>> = { heading: heading('left'), hero: photo('hero'), application: photo('application'), body, specs, cta: button };
+      for (const field of ['article', 'event', 'project'] as const) modules[field] = <><hr />{text(field + 'Title', field === 'article' ? 'Título do artigo' : field === 'event' ? 'Título do evento' : 'Título do projeto', 'title')}{text(field + 'Text', field === 'article' ? 'Texto do artigo' : field === 'event' ? 'Texto do evento' : 'Texto do projeto')}</>;
+      const pairs = newsletterPairs(campaign);
+      if (pairs.article) modules.application = columns(modules.application, modules.article);
+      if (pairs.project) modules.event = columns(modules.event, modules.project);
+      original = Object.fromEntries(Object.entries(modules).map(([id, node]) => [id, row(node)]));
     }
   }
-  return <div className={`canvas-legacy template-${campaign.template}`} style={{ textAlign: campaign.alignment }}>{content}</div>;
+  return <div className={`canvas-legacy template-${campaign.template}`} style={{ textAlign: campaign.alignment }}>{children(original)}</div>;
 }

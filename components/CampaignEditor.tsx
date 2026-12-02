@@ -32,6 +32,7 @@ import { blueprintFromCampaign, convertSections } from '@/blocks/model';
 import { defaultDesign } from '@/lib/tokens/backgrounds';
 import VisualWorkspace from './canvas/VisualWorkspace';
 import { useCampaignHistory } from '@/lib/use-campaign-history';
+import { compositionRows, placeSection, usesTemplateLayout } from '@/templates/layout';
 const compactSaveLabels = { ...saveLabels, local: 'Salvo local', offline: 'Offline · pendente', paused: 'Pendente' };
 export default function CampaignEditor({
   campaign,
@@ -84,7 +85,9 @@ export default function CampaignEditor({
   const [saveTemplate, setSaveTemplate] = useState(false), [converting, setConverting] = useState(false);
   const [notice, setNotice] = useState('');
   const design = campaign.design ?? defaultDesign();
-  const editableSections = useMemo(() => campaign.sections ?? convertSections(campaign), [campaign]);
+  const legacy = usesTemplateLayout(campaign);
+  const sections = useMemo(() => compositionRows(campaign).flatMap(row => row.section ? [row.section] : []), [campaign]);
+  const conversion = useMemo(() => converting ? convertSections(campaign) : [], [campaign, converting]);
   const [translateTarget, setTranslateTarget] = useState<'en' | 'es'>();
   const [tab, setTab] = useState('content');
   const [mobile, setMobile] = useState(false);
@@ -119,6 +122,12 @@ export default function CampaignEditor({
     };
   }, [brand, campaign, language, signature, readOnly]);
   const update = history.change;
+  const updateSections = (sections: NonNullable<Campaign['sections']>) => update({ sections, templateLayout: legacy ? true : undefined });
+  const reorderSection = (from: number, to: number) => {
+    const rows = compositionRows(campaign);
+    const target = rows.findIndex(row => row.section?.id === sections[to]?.id);
+    if (target >= 0 && sections[from] && from !== to) updateSections(placeSection(campaign, sections[from], target + (from < to ? 1 : 0), true));
+  };
   const resolvedIssues = (field: NonNullable<Campaign['importIssues']>[number]['field']) =>
     campaign.importIssues?.filter((issue) => issue.field !== field);
   function reorder(index: number, direction: number) {
@@ -215,13 +224,13 @@ export default function CampaignEditor({
             </button>
           </div>
           <div className="editor-fields" inert={readOnly} aria-disabled={readOnly}>
-            {tab === 'content' && !campaign.sections && (
+            {tab === 'content' && legacy && (
               <ContentFields campaign={campaign} language={language} onChange={update} saveState={saveState} />
             )}
-            {tab === 'content' && campaign.sections && <>
+            {tab === 'content' && !legacy && <>
               <Field label="Assunto" value={campaign.content[language].subject} onChange={e => update({ content: { ...campaign.content, [language]: { ...campaign.content[language], subject: e.target.value } } })} />
               <Field label="Preheader" value={campaign.content[language].preheader} onChange={e => update({ content: { ...campaign.content, [language]: { ...campaign.content[language], preheader: e.target.value } } })} />
-              <SectionsEditor sections={campaign.sections} language={language} onChange={sections => update({ sections })} />
+              <SectionsEditor sections={sections} language={language} onChange={updateSections} />
             </>}
             {tab === 'design' && <>
               <BackgroundEditor label="Fundo do e-mail" value={design.email} onChange={email => update({ design: { ...design, email } })} />
@@ -318,14 +327,14 @@ export default function CampaignEditor({
                   {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </Select>
                 <p className="muted">{getTemplate(campaign.template).description}</p>
-                {!campaign.sections && <>
+                {legacy && <>
                   <AlignmentControl value={campaign.alignment} onChange={alignment => update({ alignment })} />
-                  <p className="muted">Ao adicionar ou alterar um bloco, a composição será organizada em blocos editáveis. Você pode desfazer essa alteração.</p>
+                  <button className="button" type="button" onClick={() => setTab('content')}>Editar conteúdo original</button>
                   <button className="button" type="button" onClick={() => setConverting(true)}>Usar blocos livres</button>
                 </>}
               </section>
-              <SectionsEditor sections={editableSections} language={language} onChange={sections => update({ sections })} />
-              {!campaign.sections && <details className="legacy-block-controls">
+              <SectionsEditor sections={sections} language={language} onChange={updateSections} onReorder={legacy ? reorderSection : undefined} />
+              {legacy && <details className="legacy-block-controls">
                 <summary>Controles da composição original</summary>
                 <p className="muted">Oculte ou reorganize os elementos mantendo o layout original.</p>
                 {campaign.blocks.map((block, index) => <div className="block-control" key={block.id}>
@@ -408,7 +417,7 @@ export default function CampaignEditor({
         </div>
       </div>
       {saveTemplate && <SavedDesignDialog initial={{ kind: 'template', payload: blueprintFromCampaign(campaign) }} onClose={() => setSaveTemplate(false)} onSaved={() => setNotice('Template salvo na biblioteca compartilhada.')} />}
-      {converting && <Modal title="Converter em blocos livres" onClose={() => setConverting(false)}><p>A estrutura será reorganizada em seções independentes. Revise a nova composição no preview. O conteúdo original continuará preservado na campanha e no histórico.</p><div className="modal-actions"><button className="button" onClick={() => setConverting(false)}>Cancelar</button><button className="button primary" onClick={() => { update({ sections: convertSections(campaign) }); setConverting(false); setTab('content'); }}>Converter estrutura</button></div></Modal>}
+      {converting && <Modal title="Converter em blocos livres" onClose={() => setConverting(false)}><p>A estrutura será reorganizada em seções independentes. Revise a nova composição no preview. O conteúdo original continuará preservado na campanha e no histórico.</p>{conversion.length > 40 && <p className="alert">A conversão geraria {conversion.length} blocos. O limite é de 40.</p>}<div className="modal-actions"><button className="button" onClick={() => setConverting(false)}>Cancelar</button><button className="button primary" disabled={conversion.length > 40} onClick={() => { update({ sections: conversion, templateLayout: undefined }); setConverting(false); setTab('content'); }}>Converter estrutura</button></div></Modal>}
       {publishOpen && <PublishDialog campaign={campaign} brand={brand} language={language} campaignRevision={campaignRevision} saveState={saveState} onChange={update} onClose={() => setPublishOpen(false)} />}
       {translateTarget && <TranslateDialog
         campaign={campaign}

@@ -30,6 +30,7 @@ export type BlockId =
   | 'event'
   | 'project'
   | 'cta';
+export type TemplateRowId = 'heading' | BlockId;
 export interface RichNode {
   type: string;
   text?: string;
@@ -65,6 +66,7 @@ export interface CampaignContent {
 export interface Campaign {
   richFields?: import('@/lib/canvas-model').RichFields;
   sections?: import('./design').Section[];
+  templateLayout?: true;
   design?: import('./design').CampaignDesign;
   languageState?: Record<Language, { status: Status; updatedAt: string; approvedAt?: string; approvedBy?: string }>;
   id: string;

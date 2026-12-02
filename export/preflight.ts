@@ -5,6 +5,7 @@ import { assetUrl } from '@/components/email/brand';
 import { plainText } from '@/campaigns/model';
 import { designChecks } from './design-checks';
 import { GRANISTONE_UNSUBSCRIBE_URL } from '@/data/granistone.config';
+import { usesTemplateLayout } from '@/templates/layout';
 export const preflightLimits = { subject: 60, preheader: 140, htmlBytes: 102_400, imageBytes: 500_000 };
 export function result(checks: PreflightCheck[]): PreflightResult {
   return { checks, hasErrors: checks.some(c => c.severity === 'error'), warnings: checks.filter(c => c.severity === 'warning') };
@@ -14,9 +15,10 @@ export function contentChecks(c: Campaign, lang: Language, brand: BrandSettings)
   const add = (id: string, category: PreflightCheck['category'], severity: PreflightCheck['severity'], message: string) => checks.push({ id, category, severity, message });
   add('subject', 'content', !v.subject.trim() ? 'error' : v.subject.length > preflightLimits.subject ? 'warning' : 'pass', !v.subject.trim() ? 'Preencha o assunto.' : `Assunto: ${v.subject.length} caracteres (recomendado até ${preflightLimits.subject}).`);
   add('preheader', 'content', !v.preheader.trim() || v.preheader.length > preflightLimits.preheader ? 'warning' : 'pass', `Preheader: ${v.preheader.length} caracteres (recomendado entre 1 e ${preflightLimits.preheader}).`);
-  if (!c.sections) add('headline', 'content', v.headline.trim() ? 'pass' : 'error', v.headline.trim() ? 'Título preenchido.' : 'Preencha o título neste idioma.');
+  const legacy = usesTemplateLayout(c);
+  if (legacy) add('headline', 'content', v.headline.trim() ? 'pass' : 'error', v.headline.trim() ? 'Título preenchido.' : 'Preencha o título neste idioma.');
   checks.push(...designChecks(c, lang));
-  for (const slot of c.sections ? [] : c.blocks.filter(b => b.enabled)) {
+  for (const slot of legacy ? c.blocks.filter(b => b.enabled) : []) {
     if (slot.id === 'hero' || slot.id === 'application') {
       const src = slot.id === 'hero' ? v.heroImage : v.applicationImage;
       const alt = slot.id === 'hero' ? v.heroAlt : v.applicationAlt;

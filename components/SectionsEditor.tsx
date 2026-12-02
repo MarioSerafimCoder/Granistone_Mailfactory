@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowDown, ArrowUp, Copy, Trash2, Image, Type, LayoutTemplate, GripVertical } from 'lucide-react';
 import { blockRegistry, createSection } from '@/blocks/registry';
-import { duplicateSection, moveSection, moveSectionTo } from '@/blocks/model';
+import { duplicateSection, moveSectionTo } from '@/blocks/model';
 import type { Section, SectionType } from '@/types/design';
 import type { Language } from '@/types/campaign';
 import SectionFields from './SectionFields';
@@ -10,7 +10,7 @@ import { Modal } from './ui';
 import SavedDesignDialog from './SavedDesignDialog';
 import SavedDesignLibrary from './SavedDesignLibrary';
 const icons = { image: Image, text: Type, layout: LayoutTemplate };
-export default function SectionsEditor({ sections, language, onChange, reusable = true, focusRequest }: { sections: Section[]; language: Language; onChange: (s: Section[]) => void; reusable?: boolean; focusRequest?: { id: string; sequence: number } }) {
+export default function SectionsEditor({ sections, language, onChange, onReorder, reusable = true, focusRequest }: { sections: Section[]; language: Language; onChange: (s: Section[]) => void; onReorder?: (from: number, to: number) => void; reusable?: boolean; focusRequest?: { id: string; sequence: number } }) {
   const [adding, setAdding] = useState(false), [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState<Section>(), [removing, setRemoving] = useState<string>();
   const [editing, setEditing] = useState<string>();
@@ -58,13 +58,19 @@ export default function SectionsEditor({ sections, language, onChange, reusable 
       const target = sections.findIndex(section => section.id === current.target?.id);
       const insertion = target + (current.target.after ? 1 : 0);
       const to = insertion > from ? insertion - 1 : insertion;
-      const moved = moveSectionTo(sections, from, to);
-      if (moved !== sections) { onChange(moved); setFeedback('Ordem dos blocos atualizada.'); }
+      reorder(from, to);
     }
     pointer.current = undefined; setDragging(undefined); setDrop(undefined);
   }
+  function reorder(from: number, to: number) {
+    const moved = moveSectionTo(sections, from, to);
+    if (moved === sections) return;
+    if (onReorder) onReorder(from, to);
+    else onChange(moved);
+    setFeedback('Ordem dos blocos atualizada.');
+  }
   const patch = (s: Section) => onChange(sections.map(item => item.id === s.id ? s : item));
-  const insert = (s: Section) => { if (sections.length >= 40) return; const next = duplicateSection(s); onChange([...sections, next]); setEditing(next.id); setAdding(false); setSaved(false); setFeedback(blockRegistry[s.type].name + ' adicionado ao e-mail.'); };
+  const insert = (s: Section) => { if (sections.length >= 40) return; const next = { ...duplicateSection(s), beforeTemplateRow: undefined }; onChange([...sections, next]); setEditing(next.id); setAdding(false); setSaved(false); setFeedback(blockRegistry[s.type].name + ' adicionado ao e-mail.'); };
   return <div className="sections-editor">
     <div className="actions"><button type="button" className="button primary" disabled={sections.length >= 40} onClick={() => setAdding(true)}>Adicionar bloco</button>{reusable && <button type="button" className="button" disabled={sections.length >= 40} onClick={() => setSaved(true)}>Inserir bloco salvo</button>}</div>
     {!!sections.length && <p className="section-drag-instructions" id="section-drag-instructions">Arraste a alça ⋮⋮ para reorganizar. Para usar o teclado, escolha Subir bloco ou Descer bloco.</p>}
@@ -73,7 +79,7 @@ export default function SectionsEditor({ sections, language, onChange, reusable 
     {sections.map((section, index) => <article className={`section-card${dragging === section.id ? ' dragging' : ''}${drop?.id === section.id ? drop.after ? ' drop-after' : ' drop-before' : ''}`} key={section.id} data-section-id={section.id}>
       <div className="section-heading"><div className="section-heading-main"><button type="button" className="section-drag-handle" title="Arrastar para reorganizar" aria-label={`Arrastar bloco ${index + 1}: ${blockRegistry[section.type].name}`} aria-describedby="section-drag-instructions" aria-grabbed={dragging === section.id}
         onPointerDown={event => startDrag(event, section.id)} onPointerMove={dragMove} onPointerUp={event => stopDrag(event)} onPointerCancel={event => stopDrag(event, true)} onLostPointerCapture={event => stopDrag(event, true)}><GripVertical size={19} /></button><button type="button" className="text-button" onClick={() => setEditing(editing === section.id ? undefined : section.id)}>{String(index + 1).padStart(2, '0')} · {blockRegistry[section.type].name}</button></div><label><input aria-label={'Ativar ' + blockRegistry[section.type].name} type="checkbox" checked={section.enabled} onChange={e => patch({ ...section, enabled: e.target.checked })} /> Ativo</label></div>
-      <div className="actions"><button type="button" className="icon-button" aria-label="Subir bloco" disabled={index === 0} onClick={() => onChange(moveSection(sections, index, -1))}><ArrowUp size={16} /></button><button type="button" className="icon-button" aria-label="Descer bloco" disabled={index === sections.length - 1} onClick={() => onChange(moveSection(sections, index, 1))}><ArrowDown size={16} /></button><button type="button" className="icon-button" aria-label="Duplicar bloco" disabled={sections.length >= 40} onClick={() => { const next = duplicateSection(section); onChange([...sections.slice(0, index + 1), next, ...sections.slice(index + 1)]); }}><Copy size={16} /></button><button type="button" className="icon-button" aria-label="Remover bloco" onClick={() => setRemoving(section.id)}><Trash2 size={16} /></button>{reusable && <button type="button" className="text-button" onClick={() => setSaving(section)}>Salvar bloco reutilizável</button>}</div>
+      <div className="actions"><button type="button" className="icon-button" aria-label="Subir bloco" disabled={index === 0} onClick={() => reorder(index, index - 1)}><ArrowUp size={16} /></button><button type="button" className="icon-button" aria-label="Descer bloco" disabled={index === sections.length - 1} onClick={() => reorder(index, index + 1)}><ArrowDown size={16} /></button><button type="button" className="icon-button" aria-label="Duplicar bloco" disabled={sections.length >= 40} onClick={() => { const next = duplicateSection(section); onChange([...sections.slice(0, index + 1), next, ...sections.slice(index + 1)]); }}><Copy size={16} /></button><button type="button" className="icon-button" aria-label="Remover bloco" onClick={() => setRemoving(section.id)}><Trash2 size={16} /></button>{reusable && <button type="button" className="text-button" onClick={() => setSaving(section)}>Salvar bloco reutilizável</button>}</div>
       {editing === section.id && <SectionFields section={section} language={language} onChange={patch} />}
     </article>)}
     {adding && <Modal title="Adicionar bloco" onClose={() => setAdding(false)} wide><div className="block-catalog">{Object.entries(blockRegistry).map(([key, definition]) => { const Icon = icons[definition.icon]; return <button type="button" className="button" key={key} onClick={() => insert(createSection(key as SectionType))}><Icon size={22} />{definition.name}</button>; })}</div></Modal>}

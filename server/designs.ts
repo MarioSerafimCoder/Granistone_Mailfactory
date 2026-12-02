@@ -2,6 +2,7 @@ import type { Blueprint, DesignInput, SavedDesign } from '@/types/design';
 import { sectionsValid, isSection } from '@/blocks/registry';
 import { designValid } from '@/lib/tokens/backgrounds';
 import { templates } from '@/templates/registry';
+import { templateBlocksValid } from '@/lib/storage';
 import { expectedRevision, validateImages } from './campaigns';
 import { HttpError, identifier, clean, type Env } from './platform';
 type Row = { id: string; name: string; description: string; category: string; kind: 'block' | 'template'; data: string; revision: number; created_at: string; created_by: string; updated_at: string; updated_by: string };
@@ -9,7 +10,9 @@ const model = (row: Row): SavedDesign => ({ id: row.id, name: row.name, descript
 export function validBlueprint(value: unknown): value is Blueprint {
   if (!value || typeof value !== 'object') return false;
   const p = value as Blueprint;
-  return templates.some(t => t.id === p.template) && sectionsValid(p.sections) && designValid(p.design) && ['left', 'center'].includes(p.alignment) && ['PT', 'EN', 'ES', 'PT / EN', 'PT / ES', 'EN / ES', 'PT / EN / ES'].includes(p.language);
+  const template = templates.find(t => t.id === p.template);
+  return !!template && (p.templateBlocks === undefined || templateBlocksValid(p.templateBlocks, template.blocks)) &&
+    sectionsValid(p.sections) && designValid(p.design) && ['left', 'center', 'right'].includes(p.alignment) && ['PT', 'EN', 'ES', 'PT / EN', 'PT / ES', 'EN / ES', 'PT / EN / ES'].includes(p.language);
 }
 export class DesignRepository {
   constructor(private env: Env, private actor: { email: string }) {}

@@ -126,8 +126,9 @@
 .canvas-block:hover { outline-color: #c9aaa3; }
 .canvas-block.selected { outline: 2px solid #a8202b; outline-offset: -2px; }
 .canvas-block.dragging { opacity: .4; }
-.canvas-block.drop-before:before, .canvas-block.drop-after:after { content: ''; position: absolute; height: 4px; background: #a8202b; left: 0; right: 0; z-index: 6; }
-.canvas-block.drop-before:before { top: 0; }.canvas-block.drop-after:after { bottom: 0; }
+.canvas-template-row { position: relative; }
+:is(.canvas-block, .canvas-template-row).drop-before:before, :is(.canvas-block, .canvas-template-row).drop-after:after { content: ''; position: absolute; height: 4px; background: #a8202b; left: 0; right: 0; z-index: 6; }
+:is(.canvas-block, .canvas-template-row).drop-before:before { top: 0; }:is(.canvas-block, .canvas-template-row).drop-after:after { bottom: 0; }
 .canvas-block-actions { position: absolute; z-index: 5; top: -32px; right: 0; height: 32px; background: #fff; color: #333; display: flex; align-items: center; border: 1px solid #d4cdca; border-radius: 5px 5px 0 0; box-shadow: 0 2px 10px #0001; visibility: hidden; transition: visibility 0s .2s; font: 12px Arial,sans-serif; }
 .canvas-block:hover .canvas-block-actions, .canvas-block.selected .canvas-block-actions, .canvas-block:focus-within .canvas-block-actions { visibility: visible; transition-delay: 0s; }
 .canvas-block-actions button { display: grid; place-items: center; padding: 5px; min-width: 30px; height: 30px; }

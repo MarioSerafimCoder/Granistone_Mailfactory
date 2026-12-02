@@ -4,6 +4,7 @@ import type { PreflightCheck } from '@/types/online';
 import { resolveBackground, colorValid } from '@/lib/tokens/backgrounds';
 import { blockRegistry } from '@/blocks/registry';
 import { publicHttpsUrl } from '@/lib/public-url';
+import { usesTemplateLayout } from '@/templates/layout';
 
 export function campaignBackgrounds(c: Campaign): { name: string; background: Background; textColor: string }[] {
   return [...(c.design ? [{ name: 'Fundo do e-mail', background: c.design.email, textColor: c.design.textColor }, { name: 'Fundo do conteúdo', background: c.design.content, textColor: c.design.textColor }] : []), ...(c.sections ?? []).filter(s => s.enabled).map(s => ({ name: blockRegistry[s.type].name, background: s.settings.background, textColor: s.settings.textColor }))];
@@ -18,7 +19,7 @@ export function contrast(a: string, b: string) {
 export function designChecks(c: Campaign, lang: Language): PreflightCheck[] {
   const checks: PreflightCheck[] = [];
   const add = (severity: PreflightCheck['severity'], message: string, category: PreflightCheck['category'] = 'compatibility') => checks.push({ id: `design.${checks.length}`, category, severity, message });
-  if (c.sections && !c.sections.some(s => s.enabled && !['divider', 'spacer'].includes(s.type))) add('error', 'Adicione pelo menos um bloco de conteúdo ativo.', 'content');
+  if (!usesTemplateLayout(c) && !c.sections?.some(s => s.enabled && !['divider', 'spacer'].includes(s.type))) add('error', 'Adicione pelo menos um bloco de conteúdo ativo.', 'content');
   for (const section of c.sections ?? []) {
     if (!section.enabled) continue;
     for (const field of blockRegistry[section.type].fields) {

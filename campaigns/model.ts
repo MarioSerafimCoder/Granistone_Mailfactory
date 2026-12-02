@@ -72,6 +72,7 @@ export function changeTemplate(c: Campaign, template: TemplateId): Campaign {
     template,
     campaignType: definition.campaignType,
     sections: definition.createSections?.(),
+    templateLayout: undefined,
     design: definition.defaultDesign?.(),
     blocks: definition.blocks.map((id) => ({
       id,
@@ -92,7 +93,7 @@ export function languageStates(c: Campaign): NonNullable<Campaign['languageState
 }
 export function reconcileLanguageState(previous: Campaign, next: Campaign, actor?: string): Campaign {
   const before = languageStates(previous), state = languageStates(next);
-  const sharedChanged = ['template', 'blocks', 'alignment', 'materialId', 'design'].some(key => JSON.stringify(previous[key as keyof Campaign]) !== JSON.stringify(next[key as keyof Campaign]));
+  const sharedChanged = ['template', 'blocks', 'alignment', 'materialId', 'design', 'templateLayout'].some(key => JSON.stringify(previous[key as keyof Campaign]) !== JSON.stringify(next[key as keyof Campaign]));
   const now = new Date().toISOString();
   for (const lang of ['pt', 'en', 'es'] as const) {
     const sectionView = (c: Campaign) => c.sections?.map(s => ({ ...s, content: s.content[lang], richBody: s.richBody?.[lang], richFields: s.richFields?.[lang] }));

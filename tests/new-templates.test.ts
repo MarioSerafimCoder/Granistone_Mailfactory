@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { changeTemplate, createCampaign, richText } from '../campaigns/model';
-import { convertSections, moveSectionTo } from '../blocks/model';
+import { blueprintFromCampaign, campaignFromBlueprint, convertSections, moveSectionTo } from '../blocks/model';
 import { createSection, sectionsValid } from '../blocks/registry';
+import { renderSection } from '../blocks/renderers';
 import { defaultBrand } from '../data/brand';
 import { designChecks } from '../export/design-checks';
 import { renderEmail } from '../export/render';
 import { renderRichBody } from '../export/rich-body';
 import { sanitizeRichText } from '../lib/safety';
 import { decodeBackup, isCampaign } from '../lib/storage';
+import { defaultDesign } from '../lib/tokens/backgrounds';
 import { createTemplateSections, modernTemplateIds } from '../templates/blueprints';
 import { templatePalettes } from '../templates/palettes';
+import { compositionRows, placeSection } from '../templates/layout';
 import { templates } from '../templates/registry';
 import { templateContent } from '../templates/starter';
 import type { RichNode } from '../types/campaign';
@@ -77,6 +80,31 @@ test('the five original templates still use their legacy layouts', async () => {
     assert.equal(campaign.sections, undefined);
     assert.ok(isCampaign(campaign));
     assert.doesNotMatch(await renderEmail(campaign, 'pt', defaultBrand), /data-section-id/);
+  }
+});
+
+test('inserting within an original template preserves every existing HTML row and the saved position', async () => {
+  for (const template of templates.filter(template => template.visualCategory === 'essential')) {
+    const campaign = createCampaign({ template: template.id, alignment: 'right', content: templateContent(template.id, template.name) });
+    campaign.content.pt.heroImage = 'https://example.com/cover.jpg';
+    campaign.content.pt.applicationImage = 'https://example.com/detail.jpg';
+    campaign.content.pt.headline = 'Título revisado';
+    campaign.richFields = { pt: { headline: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Título revisado', marks: [{ type: 'bold' }] }] }] } } };
+    campaign.design = defaultDesign();
+    campaign.design.content = { kind: 'solid', color: '#F0E5D5' };
+    const before = await renderEmail(campaign, 'pt', defaultBrand);
+    const block = createSection('centeredText');
+    const sections = placeSection(campaign, block, 1);
+    const edited = decodeBackup(JSON.stringify({ version: 2, campaigns: [{ ...campaign, templateLayout: true, sections }], brand: defaultBrand })).campaigns[0];
+    assert.equal(compositionRows(edited)[1].section?.id, block.id, template.id);
+    const added = await renderSection(block, 'pt');
+    const after = await renderEmail(edited, 'pt', defaultBrand);
+    assert.match(after, /<strong>Título revisado<\/strong>/);
+    assert.ok(after.includes(added), template.id);
+    assert.equal(after.replace(added, ''), before, template.id);
+    const fromTemplate = campaignFromBlueprint(blueprintFromCampaign(edited), 'Nova campanha');
+    assert.equal(compositionRows(fromTemplate)[1].section?.type, block.type, template.id);
+    assert.equal(changeTemplate(edited, 'promo-impact').templateLayout, undefined);
   }
 });
 

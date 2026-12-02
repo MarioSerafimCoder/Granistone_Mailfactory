@@ -4,6 +4,8 @@ import { createSection, blockRegistry } from './registry';
 import { defaultDesign } from '@/lib/tokens/backgrounds';
 import { plainText, createCampaign } from '@/campaigns/model';
 import { fieldDocument } from '@/lib/canvas-model';
+import { compositionRows, usesTemplateLayout } from '@/templates/layout';
+import { templateContent } from '@/templates/starter';
 export function duplicateCampaign(source: Campaign): Campaign {
   const now = new Date().toISOString();
   const copy = structuredClone(source);
@@ -21,10 +23,9 @@ export function moveSectionTo(sections: Section[], from: number, to: number): Se
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from >= sections.length || to < 0 || to >= sections.length || from === to) return sections;
   const next = [...sections]; const [section] = next.splice(from, 1); next.splice(to, 0, section); return next;
 }
-// Convert on a block operation: untouched campaigns keep their existing renderer and payload.
-// The original content remains in Campaign.content and in the revision history.
+// Explicit conversion to free blocks keeps the original content in Campaign.content.
 export function convertSections(campaign: Campaign): Section[] {
-  if (campaign.sections) return structuredClone(campaign.sections);
+  if (!usesTemplateLayout(campaign)) return structuredClone(campaign.sections ?? []);
   const sections: Section[] = [];
   function copyFormatting(section: Section, mapping: Record<string, string[]>) {
     for (const lang of ['pt', 'en', 'es'] as const) for (const [target, fields] of Object.entries(mapping)) {
@@ -63,19 +64,26 @@ export function convertSections(campaign: Campaign): Section[] {
       else if (['article', 'event', 'project'].includes(block.id)) copyFormatting(section, section.type === 'cta' ? { label: [`${block.id}Title`] } : { title: [`${block.id}Title`], text: [`${block.id}Text`] });
     }
   }
-  return sections;
+  if (!campaign.templateLayout) return sections;
+  const rows = compositionRows(campaign);
+  // Converted templates have historically started with their headline, followed
+  // by their slots in campaign order. Keep that order when flattening.
+  const added = rows.flatMap(row => row.section ? [{ ...structuredClone(row.section), beforeTemplateRow: undefined }] : []);
+  return [...sections, ...added];
 }
 export function blueprintFromCampaign(campaign: Campaign, keepContent = false): Blueprint {
-  const sections = convertSections(campaign);
+  const sections = campaign.templateLayout ? structuredClone(campaign.sections ?? []) : convertSections(campaign);
   if (!keepContent) for (const section of sections) {
     section.content = blockRegistry[section.type].defaults();
     delete section.richBody;
     delete section.richFields;
     // Backgrounds are design choices; the user explicitly sees them in the template.
   }
-  return { template: campaign.template, sections, design: structuredClone(campaign.design ?? defaultDesign()), alignment: campaign.alignment, language: campaign.language };
+  return { template: campaign.template, ...(campaign.templateLayout ? { templateBlocks: structuredClone(campaign.blocks) } : {}), sections, design: structuredClone(campaign.design ?? defaultDesign()), alignment: campaign.alignment, language: campaign.language };
 }
 export function campaignFromBlueprint(blueprint: Blueprint, title: string): Campaign {
-  const campaign = createCampaign({ title, template: blueprint.template, language: blueprint.language, alignment: blueprint.alignment, design: structuredClone(blueprint.design), sections: blueprint.sections.map(duplicateSection), status: 'Em produção' });
+  const campaign = createCampaign({ title, template: blueprint.template, language: blueprint.language, alignment: blueprint.alignment, design: structuredClone(blueprint.design), sections: blueprint.sections.map(duplicateSection), status: 'Em produção',
+    ...(blueprint.templateBlocks ? { templateLayout: true, blocks: structuredClone(blueprint.templateBlocks), content: templateContent(blueprint.template, title) } : {}),
+  });
   return campaign;
 }
