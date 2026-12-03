@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Copy, Eye, GripVertical, Images, LayoutGrid, MoreHo
 import type { BrandSettings, Campaign, Language } from '@/types/campaign';
 import type { Section, SectionType } from '@/types/design';
 import { blockRegistry, createSection } from '@/blocks/registry';
-import { duplicateSection } from '@/blocks/model';
+import { duplicateSection, duplicateTemplateRow } from '@/blocks/model';
 import { defaultDesign } from '@/lib/tokens/backgrounds';
 import { contentChecks } from '@/export/preflight';
 import { prepareCampaignImages } from '@/lib/prepare-email';
@@ -68,6 +68,15 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
     requestAnimationFrame(() => document.querySelector(`[data-canvas-block="${next.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
   const moveBy = (section: Section, index: number, direction: -1 | 1) => onChange({ sections: placeSection(campaign, section, index + (direction === -1 ? -1 : 2), true) });
+  const duplicateRow = (row: typeof rows[number], index: number) => {
+    if (readOnly) return;
+    const copies = row.section ? [duplicateSection(row.section)] : duplicateTemplateRow(campaign, row.id);
+    if (sectionCount + copies.length > 40) return;
+    let next = campaign;
+    copies.forEach((copy, offset) => { next = { ...next, sections: placeSection(next, copy, index + 1 + offset), ...(legacy ? { templateLayout: true as const } : {}) }; });
+    onChange({ sections: next.sections, ...(legacy ? { templateLayout: true } : {}) });
+    if (copies[0]) select({ id: copies[0].id, kind: 'block' });
+  };
   const remove = (id: string) => { if (readOnly) return; onChange({ sections: sections?.filter(s => s.id !== id) }); setSelected(undefined); };
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -164,6 +173,7 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
                 <button aria-label={`Subir ${name}`} disabled={readOnly || index === 0} onClick={() => moveBy(item, index, -1)}><ArrowUp size={15} /></button>
                 <button aria-label={`Descer ${name}`} disabled={readOnly || index === rows.length - 1} onClick={() => moveBy(item, index, 1)}><ArrowDown size={15} /></button>
               </div>}
+              <button disabled={readOnly || sectionCount >= 40} aria-label={`Duplicar ${name}`} title={`Duplicar ${name}`} onClick={() => duplicateRow(row, index)}><Copy size={15} /></button>
               <button disabled={readOnly} aria-label={`Excluir ${name}`} title={`Excluir ${name}`} onClick={() => { if (item) remove(id); else { onChange(removeTemplateRow(campaign, id)); setSelected(undefined); } }}><Trash2 size={15} /></button>
             </div>;
           })}
