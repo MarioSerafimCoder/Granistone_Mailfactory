@@ -67,6 +67,7 @@ export interface Campaign {
   richFields?: import('@/lib/canvas-model').RichFields;
   sections?: import('./design').Section[];
   templateLayout?: true;
+  removedTemplateRows?: TemplateRowId[];
   design?: import('./design').CampaignDesign;
   languageState?: Record<Language, { status: Status; updatedAt: string; approvedAt?: string; approvedBy?: string }>;
   id: string;

@@ -13,10 +13,27 @@ import { decodeBackup, isCampaign } from '../lib/storage';
 import { defaultDesign } from '../lib/tokens/backgrounds';
 import { createTemplateSections, modernTemplateIds } from '../templates/blueprints';
 import { templatePalettes } from '../templates/palettes';
-import { compositionRows, placeSection } from '../templates/layout';
+import { compositionRows, placeSection, removeTemplateRow } from '../templates/layout';
 import { templates } from '../templates/registry';
 import { templateContent } from '../templates/starter';
 import type { RichNode } from '../types/campaign';
+
+test('original template rows can be removed without converting layouts and survive backup', async () => {
+  for (const template of templates.filter(t => t.visualCategory === 'essential')) {
+    let campaign = createCampaign({ template: template.id, content: templateContent(template.id, 'Teste') });
+    const source = structuredClone(campaign.content);
+    for (const row of compositionRows(campaign)) {
+      if (!row.section) campaign = { ...campaign, ...removeTemplateRow(campaign, row.id) };
+    }
+    assert.equal(compositionRows(campaign).length, 0, template.id);
+    assert.deepEqual(campaign.content, source);
+    const restored = decodeBackup(JSON.stringify({ version: 2, campaigns: [campaign], brand: defaultBrand })).campaigns[0];
+    assert.equal(compositionRows(restored).length, 0);
+    const html = await renderEmail(restored, 'pt', defaultBrand);
+    assert.ok(!html.includes('<h1'), template.id);
+    assert.ok(!html.includes(source.pt.headline), template.id);
+  }
+});
 
 test('nine registered templates include four distinct, editable section palettes', () => {
   assert.equal(templates.length, 9);

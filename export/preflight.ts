@@ -16,7 +16,7 @@ export function contentChecks(c: Campaign, lang: Language, brand: BrandSettings)
   add('subject', 'content', !v.subject.trim() ? 'error' : v.subject.length > preflightLimits.subject ? 'warning' : 'pass', !v.subject.trim() ? 'Preencha o assunto.' : `Assunto: ${v.subject.length} caracteres (recomendado até ${preflightLimits.subject}).`);
   add('preheader', 'content', !v.preheader.trim() || v.preheader.length > preflightLimits.preheader ? 'warning' : 'pass', `Preheader: ${v.preheader.length} caracteres (recomendado entre 1 e ${preflightLimits.preheader}).`);
   const legacy = usesTemplateLayout(c);
-  if (legacy) add('headline', 'content', v.headline.trim() ? 'pass' : 'error', v.headline.trim() ? 'Título preenchido.' : 'Preencha o título neste idioma.');
+  if (legacy && !c.removedTemplateRows?.includes('heading')) add('headline', 'content', v.headline.trim() ? 'pass' : 'error', v.headline.trim() ? 'Título preenchido.' : 'Preencha o título neste idioma.');
   checks.push(...designChecks(c, lang));
   for (const slot of legacy ? c.blocks.filter(b => b.enabled) : []) {
     if (slot.id === 'hero' || slot.id === 'application') {

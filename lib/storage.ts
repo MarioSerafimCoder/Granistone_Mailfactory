@@ -62,6 +62,7 @@ const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
 export function isCampaign(value: unknown): value is Campaign {
+  if (record(value) && value.removedTemplateRows !== undefined && (!Array.isArray(value.removedTemplateRows) || value.removedTemplateRows.length > 12 || !value.removedTemplateRows.every(id => ['heading', 'hero', 'application', 'body', 'cta', 'specs', 'availability', 'article', 'event', 'project'].includes(String(id))))) return false;
   if (record(value) && !validRichFields(value.richFields, Object.keys(emptyContent()).filter(k => !/Url|Image|Alt/.test(k)))) return false;
   if (record(value) && ((value.sections !== undefined && !sectionsValid(value.sections)) || (value.design !== undefined && !designValid(value.design)))) return false;
   if (record(value) && value.templateLayout !== undefined && (value.templateLayout !== true || !Array.isArray(value.sections))) return false;

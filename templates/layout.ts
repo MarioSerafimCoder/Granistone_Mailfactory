@@ -3,6 +3,18 @@ import type { Section } from '@/types/design';
 
 export const usesTemplateLayout = (campaign: Campaign) => !campaign.sections || campaign.templateLayout === true;
 
+export function removeTemplateRow(campaign: Campaign, id: TemplateRowId): Partial<Campaign> {
+  const removed = new Set(campaign.removedTemplateRows ?? []);
+  removed.add(id);
+  const blocks = new Set<string>([id]);
+  if (campaign.template === 'product-commercial' && id === 'heading') ['hero', 'body', 'cta'].forEach(id => blocks.add(id));
+  if (campaign.template === 'product-architect' && id === 'application') blocks.add('specs');
+  const pairs = newsletterPairs(campaign);
+  if (campaign.template === 'newsletter' && id === 'application' && pairs.article) blocks.add('article');
+  if (campaign.template === 'newsletter' && id === 'event' && pairs.project) blocks.add('project');
+  return { removedTemplateRows: [...removed], blocks: campaign.blocks.map(block => blocks.has(block.id) ? { ...block, enabled: false } : block) };
+}
+
 function templateRows(campaign: Campaign): TemplateRowId[] {
   switch (campaign.template) {
     case 'institutional':
@@ -43,6 +55,7 @@ export function compositionRows(campaign: Campaign): CompositionRow[] {
   if (campaign.template === 'notice') enabled.add('body');
   if (pairs?.article) enabled.delete('article');
   if (pairs?.project) enabled.delete('project');
+  for (const id of campaign.removedTemplateRows ?? []) enabled.delete(id);
   const originals = template.filter(id => enabled.has(id));
   const anchor = (section: Section) => {
     const before = section.beforeTemplateRow;

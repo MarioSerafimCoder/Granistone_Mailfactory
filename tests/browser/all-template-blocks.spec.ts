@@ -18,6 +18,23 @@ async function openCampaign(page: Page, template: TemplateId) {
   return campaign;
 }
 
+test('remove original template blocks, undo and persist removal', async ({ page }) => {
+  await openCampaign(page, 'institutional');
+  const heading = page.locator('[data-canvas-row="template:heading"]');
+  await heading.hover();
+  await heading.getByRole('button', { name: 'Excluir Título e abertura', exact: true }).click();
+  await expect(heading).toHaveCount(0);
+  await page.getByRole('button', { name: /Desfazer/ }).click();
+  await expect(heading).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir estrutura', exact: true }).click();
+  await page.locator('.canvas-structure').getByRole('button', { name: 'Excluir Título e abertura', exact: true }).click();
+  await expect(heading).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Blocos institutional', exact: true }).click();
+  await expect(heading).toHaveCount(0);
+  await expect(page.locator('[data-canvas-row="template:body"]')).toBeVisible();
+});
+
 for (const template of templates) {
   test(`${template.id}: add, edit, export, undo and persist blocks without manual conversion`, async ({ page }) => {
     const errors: string[] = [];

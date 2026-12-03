@@ -20,7 +20,7 @@ import SavedDesignDialog from '../SavedDesignDialog';
 import SavedDesignLibrary from '../SavedDesignLibrary';
 import AssetLibrary from '../AssetLibrary';
 import { blockLabels, templates } from '@/templates/registry';
-import { compositionRows, placeSection, usesTemplateLayout } from '@/templates/layout';
+import { compositionRows, placeSection, removeTemplateRow, usesTemplateLayout } from '@/templates/layout';
 import { Field, Modal } from '../ui';
 
 const blockGroups: { title: string; types: SectionType[] }[] = [
@@ -164,6 +164,7 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
                 <button aria-label={`Subir ${name}`} disabled={readOnly || index === 0} onClick={() => moveBy(item, index, -1)}><ArrowUp size={15} /></button>
                 <button aria-label={`Descer ${name}`} disabled={readOnly || index === rows.length - 1} onClick={() => moveBy(item, index, 1)}><ArrowDown size={15} /></button>
               </div>}
+              <button disabled={readOnly} aria-label={`Excluir ${name}`} title={`Excluir ${name}`} onClick={() => { if (item) remove(id); else { onChange(removeTemplateRow(campaign, id)); setSelected(undefined); } }}><Trash2 size={15} /></button>
             </div>;
           })}
         </section>}
@@ -182,7 +183,8 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
               if (!original[id]) return null;
               const key = rowKey({ id });
               const dropClass = drop?.id === key ? drop.after ? ' drop-after' : ' drop-before' : '';
-              return <Fragment key={key}><div data-canvas-row={key} className={'canvas-template-row' + dropClass}>{original[id]}</div>{addAt(index + 1)}</Fragment>;
+              const name = id === 'heading' ? 'Título e abertura' : blockLabels[id];
+              return <Fragment key={key}><div data-canvas-row={key} className={'canvas-template-row' + dropClass}>{!readOnly && <div className="canvas-block-actions"><span>{name}</span><button aria-label={`Excluir ${name}`} title={`Excluir ${name}`} onClick={event => { event.stopPropagation(); onChange(removeTemplateRow(campaign, id)); setSelected(undefined); }}><Trash2 size={16} /></button></div>}{original[id]}</div>{addAt(index + 1)}</Fragment>;
             }
             return <div key={s.id}>
             <article tabIndex={0} data-canvas-block={s.id} data-canvas-row={s.id} aria-label={`Bloco ${index + 1}: ${blockRegistry[s.type].name}`} className={`canvas-block${selected?.id === s.id ? ' selected' : ''}${!s.enabled ? ' hidden-block' : ''}${dragging === s.id ? ' dragging' : ''}${drop?.id === s.id ? drop.after ? ' drop-after' : ' drop-before' : ''}`} onClick={() => { if (selected?.id !== s.id) select({ id: s.id, kind: 'block' }); }} onFocus={event => { if (event.target === event.currentTarget) select({ id: s.id, kind: 'block' }); }}>
