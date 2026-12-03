@@ -41,7 +41,7 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
   };
   const image = (suffix = '') => <Picture src={c['image' + suffix] || ''} alt={c['alt' + suffix] || ''} label={suffix ? 'Imagem do bloco 2' : 'Imagem do bloco'} readOnly={readOnly} onClick={() => onSelect({ id: section.id, field: 'image' + suffix, kind: 'image' })} />;
   const copy = (suffix = '') => <>{text('title' + suffix, 'title')}{text('text' + suffix)}</>;
-  const button = (suffix = '') => <div className={`canvas-cta${section.type === 'button' ? ' filled' : ''}`} style={{ textAlign: section.settings.alignment }}>{text('label' + suffix, 'button')}</div>;
+  const button = (suffix = '') => <div className={`canvas-cta${section.type === 'button' ? ' filled' : ''}`} style={{ textAlign: section.settings.alignment, ...(section.settings.buttonRadius !== undefined ? { '--button-radius': `${section.settings.buttonRadius}px` } : {}) } as CSSProperties}>{text('label' + suffix, 'button')}</div>;
   const columns = (a: ReactNode, b: ReactNode) => <div className="canvas-columns"><div>{a}</div><div>{b}</div></div>;
   let content: ReactNode;
   switch (section.type) {

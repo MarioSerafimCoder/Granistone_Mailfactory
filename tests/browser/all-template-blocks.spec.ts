@@ -35,6 +35,21 @@ test('remove original template blocks, undo and persist removal', async ({ page 
   await expect(page.locator('[data-canvas-row="template:body"]')).toBeVisible();
 });
 
+test('button radius is editable in the style inspector and persists', async ({ page }) => {
+  await openCampaign(page, 'institutional');
+  await page.getByRole('button', { name: 'Abrir biblioteca', exact: true }).click();
+  await page.locator('.canvas-library').getByRole('button', { name: 'Botão', exact: true }).click();
+  const button = page.locator('.canvas-block').getByRole('textbox', { name: 'Texto do botão', exact: true });
+  await button.click();
+  await page.getByRole('button', { name: 'Abrir propriedades', exact: true }).click();
+  await page.getByRole('tab', { name: 'Estilo', exact: true }).click();
+  await page.getByLabel('Radius do botão', { exact: true }).fill('24');
+  await expect(page.locator('.canvas-block .canvas-button')).toHaveCSS('border-radius', '24px');
+  await page.reload();
+  await page.getByRole('button', { name: 'Blocos institutional', exact: true }).click();
+  await expect(page.locator('.canvas-block .canvas-button')).toHaveCSS('border-radius', '24px');
+});
+
 for (const template of templates) {
   test(`${template.id}: add, edit, export, undo and persist blocks without manual conversion`, async ({ page }) => {
     const errors: string[] = [];

@@ -55,6 +55,7 @@ export function isSection(value: unknown): value is Section {
   if (!value || typeof value !== 'object') return false;
   const s = value as Section;
   const d = typeof s.type === 'string' && Object.hasOwn(blockRegistry, s.type) ? blockRegistry[s.type] : undefined;
+  if (s.settings?.buttonRadius !== undefined && (!Number.isFinite(s.settings.buttonRadius) || s.settings.buttonRadius < 0 || s.settings.buttonRadius > 100)) return false;
   if (s.beforeTemplateRow !== undefined && !['heading', 'hero', 'body', 'application', 'specs', 'availability', 'article', 'event', 'project', 'cta'].includes(s.beforeTemplateRow)) return false;
   if (!validRichFields(s.richFields, d?.fields.filter(f => ['text', 'textarea'].includes(f.kind)).map(f => f.key) ?? [])) return false;
   if (s.richBody !== undefined && (!s.richBody || typeof s.richBody !== 'object' || !Object.entries(s.richBody).every(([lang, body]) => ['pt', 'en', 'es'].includes(lang) && validRich(body)))) return false;

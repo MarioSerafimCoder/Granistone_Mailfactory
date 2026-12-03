@@ -52,6 +52,10 @@ export async function renderSection(section: Section, language: Language, render
   const settings = section.settings;
   const prepared = prepareRichFields(section.content[language], section.richFields?.[language], ['title', 'title2', 'text', 'text2', 'label', 'label2'], ['specifications', 'applications'].includes(section.type) ? ['text'] : []);
   const richBody = section.richBody?.[language] ? await renderRichBody(section.richBody[language], settings.textColor) : undefined;
+  if (settings.buttonRadius !== undefined) {
+    const finish = prepared.finish;
+    prepared.finish = html => finish(html).replace(/<(td|a)\b([^>]*?)style="([^"]*)"/g, (tag, name, attrs, style) => /border:1px solid/.test(style) || (name === 'td' && /background-color:/.test(style)) ? `<${name}${attrs}style="${style};border-radius:${Math.max(0, Math.min(100, settings.buttonRadius!))}px;overflow:hidden"` : tag);
+  }
   const marker = editor ? ` data-section-id="${e(section.id)}" title="Clique para editar este bloco" tabindex="0"` : '';
   return `<tr${marker}><td ${backgroundAttributes(settings.background)}><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="${settings.alignment}" style="padding:${settings.padding}px;text-align:${settings.alignment};font-family:${t.typography.body};color:${settings.textColor}">${prepared.finish(renderer(prepared.content, section, richBody, editor))}</td></tr></table></td></tr>`;
 }

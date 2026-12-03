@@ -83,7 +83,7 @@ export async function renderEmail(campaign: Campaign, language: Language, brand:
   const visible = (await Promise.all(compositionRows(campaign).map(({ id, section }) => section
     ? renderSection(section, language, blockRegistry[section.type].render, editor)
     : prepared.finish(original[id] ?? '')))).join('').replace(/<(td|a)\b([^>]*?)style="([^"]*)"/g, (tag, name, attrs, style) => {
-      if (!/border:1px solid/.test(style)) return tag;
+      if (!/border:1px solid/.test(style) || /border-radius:/.test(style)) return tag;
       return `<${name}${attrs}style="${style};border-radius:${radius}px;overflow:hidden"`;
     });
   const emailBackground = campaign.design?.email ?? { kind: 'solid' as const, color: t.pageBackground };

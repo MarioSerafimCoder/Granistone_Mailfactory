@@ -7,7 +7,7 @@ export interface Section {
   richBody?: Partial<Record<Language, import('./campaign').RichNode>>;
   id: string; type: SectionType; enabled: boolean;
   content: Record<Language, Record<string, string>>;
-  settings: { background: Background; textColor: string; padding: number; alignment: ContentAlignment; height: number };
+  settings: { buttonRadius?: number; background: Background; textColor: string; padding: number; alignment: ContentAlignment; height: number };
 }
 export interface CampaignDesign { email: Background; content: Background; textColor: string }
 export interface Blueprint { template: TemplateId; templateBlocks?: Campaign['blocks']; sections: Section[]; design: CampaignDesign; alignment: Campaign['alignment']; language: Campaign['language'] }
