@@ -127,6 +127,7 @@
 .canvas-block.selected { outline: 2px solid #a8202b; outline-offset: -2px; }
 .canvas-block.dragging { opacity: .4; }
 .canvas-template-row { position: relative; }
+.visual-email .canvas-cta .canvas-text { border-radius: var(--button-radius, 0px); overflow: hidden; }
 .canvas-template-row:hover > .canvas-block-actions, .canvas-template-row:focus-within > .canvas-block-actions { visibility: visible; transition-delay: 0s; }
 :is(.canvas-block, .canvas-template-row).drop-before:before, :is(.canvas-block, .canvas-template-row).drop-after:after { content: ''; position: absolute; height: 4px; background: #a8202b; left: 0; right: 0; z-index: 6; }
 :is(.canvas-block, .canvas-template-row).drop-before:before { top: 0; }:is(.canvas-block, .canvas-template-row).drop-after:after { bottom: 0; }

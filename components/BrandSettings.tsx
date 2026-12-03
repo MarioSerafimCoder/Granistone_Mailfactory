@@ -52,6 +52,11 @@ export function BrandSettings({
             <h3>Identidade</h3>
             {field('brandName', 'Nome da marca')}
             {field('email', 'E-mail institucional')}
+            <h3>Botões e rodapé</h3>
+            {field('buttonRadius', 'Arredondamento dos botões (px)', 'De 0 a 100. Aplicado a todos os botões dos e-mails.')}
+            {field('footerPt', 'Texto do rodapé · Português')}
+            {field('footerEn', 'Texto do rodapé · English')}
+            {field('footerEs', 'Texto do rodapé · Español')}
             <h3>Imagens para envio</h3>
             {field(
               'assetBaseUrl',

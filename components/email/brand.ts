@@ -13,6 +13,7 @@ export function GranistoneHeader(brand: BrandSettings) {
 export function GranistoneFooter(brand: BrandSettings, lang: Language) {
   const en = lang === 'en';
   const es = lang === 'es';
+  const custom = lang === 'en' ? brand.footerEn : lang === 'es' ? brand.footerEs : brand.footerPt;
   const social = [
     ['facebook', 'Facebook', brand.facebook],
     ['instagram', 'Instagram', brand.instagram],
@@ -29,7 +30,7 @@ export function GranistoneFooter(brand: BrandSettings, lang: Language) {
   const phone = safeUrl(brand.phone ? `tel:${brand.phone.replace(/[^+\d]/g, '')}` : '');
   const unsubscribe = `<br/>${en ? 'If you no longer wish to receive these emails,' : es ? 'Si ya no desea recibir estos correos,' : 'Caso não queira mais receber estes e-mails,'} <a href="${e(GRANISTONE_UNSUBSCRIBE_URL)}" style="color:${t.colors.text};text-decoration:underline">${en ? 'unsubscribe.' : es ? 'cancele su suscripción.' : 'cancele sua inscrição.'}</a>`;
   return `<tr><td align="center" bgcolor="${t.colors.footer}" style="padding:28px 28px 32px;color:${t.colors.text};font-family:${t.typography.body};text-align:center">
-    <p style="font-size:13px;line-height:1.4;margin:0 auto 24px;max-width:420px">${en ? 'Thank you for your presence and your trust in being part of our story.' : es ? 'Gracias por su presencia y por la confianza en formar parte de nuestra historia.' : 'Agradecemos pela sua presença e pela confiança em fazer parte da nossa história.'}</p>
+    <p style="font-size:13px;line-height:1.4;margin:0 auto 24px;max-width:420px">${custom !== undefined ? e(custom).replace(/\n/g, '<br/>') : en ? 'Thank you for your presence and your trust in being part of our story.' : es ? 'Gracias por su presencia y por la confianza en formar parte de nuestra historia.' : 'Agradecemos pela sua presença e pela confiança em fazer parte da nossa história.'}</p>
     <table align="center" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 28px"><tr>${icons}</tr></table>
     <p style="font-size:11px;line-height:1.5;margin:0;color:${t.colors.gray}">${en ? 'Sent by' : es ? 'Enviado por' : 'Enviado por'} ${e(brand.brandName)}<br/>${e(brand.address)}${phone ? `<br/><a href="${e(phone)}" style="color:${t.colors.text}">${e(brand.phone)}</a>` : ''}${email ? ` · <a href="${e(email)}" style="color:${t.colors.text}">${e(brand.email)}</a>` : ''}${unsubscribe}</p>
   </td></tr>`;

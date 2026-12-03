@@ -102,6 +102,10 @@ export interface StoneMaterial {
   slabImage: string;
 }
 export interface BrandSettings {
+  buttonRadius?: string;
+  footerPt?: string;
+  footerEn?: string;
+  footerEs?: string;
   unsubscribeMode?: 'link' | 'rd-managed';
   brandName: string;
   email: string;
