@@ -7,11 +7,11 @@ import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import type { RichNode } from '@/types/campaign';
-import { safeUrl, sanitizeRichText } from '@/lib/safety';
+import { safeUrl, sanitizeRichText, emailFontFamilies } from '@/lib/safety';
 
 const clampFontSize = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
-const fontFamilies = { Arial: 'Arial, Helvetica, sans-serif', Georgia: 'Georgia, Times New Roman, serif', Verdana: 'Verdana, Geneva, sans-serif', Tahoma: 'Tahoma, Geneva, sans-serif', 'Times New Roman': 'Times New Roman, Times, serif' } as const;
-const fontFamily = (value: unknown) => typeof value === 'string' && Object.hasOwn(fontFamilies, value) ? value as keyof typeof fontFamilies : undefined;
+const fontFamilies = emailFontFamilies;
+const fontFamily = (value: unknown) => typeof value === 'string' && Object.hasOwn(fontFamilies, value) ? value : undefined;
 const FontFamily = Mark.create({
   name: 'fontFamily',
   addAttributes() { return { family: { default: null, parseHTML: (element: HTMLElement) => fontFamily(element.getAttribute('data-font-family')), renderHTML: (attributes: { family?: unknown }) => {

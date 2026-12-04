@@ -38,7 +38,7 @@ const nodeTypes = new Set([
   'blockquote',
 ]);
 const fontSizeValue = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
-export const emailFontFamilies: Record<string, string> = { Arial: 'Arial, Helvetica, sans-serif', Georgia: 'Georgia, Times New Roman, serif', Verdana: 'Verdana, Geneva, sans-serif', Tahoma: 'Tahoma, Geneva, sans-serif', 'Times New Roman': 'Times New Roman, Times, serif' };
+export const emailFontFamilies: Record<string, string> = { 'Articulat CF': '"Articulat CF", Arial, Helvetica, sans-serif', 'Playfair Display': '"Playfair Display", Georgia, Times New Roman, serif', Arial: 'Arial, Helvetica, sans-serif', Georgia: 'Georgia, Times New Roman, serif', Verdana: 'Verdana, Geneva, sans-serif', Tahoma: 'Tahoma, Geneva, sans-serif', 'Times New Roman': 'Times New Roman, Times, serif' };
 const fontFamilyValue = (value: unknown) => typeof value === 'string' && Object.hasOwn(emailFontFamilies, value) ? value : undefined;
 export function hasRestrictedFormatting(node: RichNode): boolean {
   return (
