@@ -1,18 +1,141 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createCampaign } from '../../campaigns/model';
+import { createCampaign, richText } from '../../campaigns/model';
+import { applyTextMark } from '../../lib/canvas-model';
 import { createSection } from '../../blocks/registry';
 import { defaultBrand } from '../../data/brand';
 
-async function seed(page: Page, legacy = false) {
+async function seed(page: Page, legacy = false, prepare?: (campaign: ReturnType<typeof createCampaign>) => void) {
   const a = createSection('heroEditorial'), b = createSection('centeredText'), c = createSection('cta');
   a.content.pt.title = 'Pedra natural'; a.content.pt.text = 'Texto editorial original';
   b.content.pt.title = 'Segundo bloco'; c.content.pt.label = 'Fale conosco'; c.content.pt.link = 'https://example.com';
   const campaign = createCampaign({ title: 'Canvas de prova', ...(legacy ? {} : { sections: [a, b, c] }) });
   campaign.content.pt.headline = 'Título antigo';
+  prepare?.(campaign);
   await page.addInitScript(data => { if (!sessionStorage.getItem('canvas-seeded')) { localStorage.setItem('granistone-mail-studio:v2', JSON.stringify(data)); sessionStorage.setItem('canvas-seeded', '1'); } }, { version: 2, campaigns: [campaign], brand: defaultBrand });
   await page.goto('/'); await page.getByRole('button', { name: campaign.title, exact: true }).click();
   return campaign;
 }
+
+test('formatting and typing have separate undo steps', async ({ page }) => {
+  await seed(page, true);
+  const title = page.getByRole('textbox', { name: 'Título', exact: true });
+  await title.fill('Título revisado');
+  await title.press('Control+a');
+  await title.press('Control+b');
+  await expect(title.locator('strong')).toHaveText('Título revisado');
+  await title.press('Control+z');
+  await expect(title).toHaveText('Título revisado');
+  await expect(title.locator('strong')).toHaveCount(0);
+});
+
+test('the preview does not delete the selected block and canvas removal can be undone', async ({ page }) => {
+  await seed(page);
+  const blocks = page.locator('[data-canvas-block]');
+  const count = await blocks.count();
+  await expect(page.locator('.preview-stage iframe')).toHaveCount(0);
+  await blocks.first().focus();
+  await page.getByRole('button', { name: 'Visualizar final', exact: true }).click();
+  await expect(page.locator('.preview-stage iframe')).toHaveAttribute('aria-busy', 'false');
+  await page.keyboard.press('Delete');
+  await page.getByRole('button', { name: 'Editar no canvas', exact: true }).click();
+  await expect(blocks).toHaveCount(count);
+  await blocks.first().focus();
+  await page.keyboard.press('Delete');
+  await expect(blocks).toHaveCount(count - 1);
+  await page.getByRole('button', { name: 'Desfazer remoção', exact: true }).click();
+  await expect(blocks).toHaveCount(count);
+});
+
+test('the canvas preserves numbered lists created in the advanced editor', async ({ page }) => {
+  await seed(page, true, campaign => {
+    campaign.content.pt.body = { type: 'doc', content: [{ type: 'orderedList', content: ['Primeiro item', 'Segundo item'].map(item => ({ type: 'listItem', content: richText(item).content })) }] };
+  });
+  const body = page.locator('.visual-email').getByRole('textbox', { name: 'Texto editorial', exact: true });
+  await expect(body.locator('ol > li')).toHaveText(['Primeiro item', 'Segundo item']);
+  await body.locator('li').last().click();
+  await body.press('End');
+  await page.keyboard.type(' revisado');
+  await page.getByRole('button', { name: 'Visualizar final', exact: true }).click();
+  await expect(page.frameLocator('.preview-stage iframe').locator('ol > li')).toHaveText(['Primeiro item', 'Segundo item revisado']);
+});
+
+test('advanced text editing preserves typography created on the canvas', async ({ page }) => {
+  await seed(page, true, campaign => {
+    let body = applyTextMark(richText('Texto formatado'), 'fontSize', 'size', 32);
+    body = applyTextMark(body, 'fontFamily', 'family', 'Georgia');
+    campaign.content.pt.body = applyTextMark(body, 'lineHeight', 'height', 2);
+  });
+  await page.locator('.editor-secondary summary').click();
+  await page.getByRole('button', { name: 'Configurações avançadas', exact: true }).click();
+  const body = page.locator('.edit-panel').getByRole('textbox', { name: 'Texto editorial', exact: true });
+  const formatted = body.locator('span[style*="font-size"]');
+  await expect(formatted).toHaveText('Texto formatado');
+  await expect(formatted).toHaveCSS('font-size', '32px');
+  await expect(body.locator('[data-font-family="Georgia"]')).toBeVisible();
+  await expect(body.locator('span[style*="line-height"]')).toHaveCSS('line-height', '64px');
+  await body.press('End');
+  await page.keyboard.type(' e revisado');
+  await page.getByRole('button', { name: 'Editar no canvas', exact: true }).click();
+  await expect(page.locator('.visual-email').getByRole('textbox', { name: 'Texto editorial', exact: true })).toHaveText('Texto formatado e revisado');
+  await expect(page.locator('.visual-email .canvas-body span[style*="font-size"]')).toHaveText('Texto formatado e revisado');
+});
+
+test('undoing an image block insertion clears its image controls', async ({ page }) => {
+  await seed(page);
+  await page.getByRole('button', { name: 'Abrir biblioteca', exact: true }).click();
+  await page.locator('.canvas-library').getByRole('button', { name: 'Imagem', exact: true }).click();
+  const block = page.locator('[data-canvas-block]').last();
+  await block.getByRole('button', { name: 'Editar Imagem do bloco', exact: true }).click();
+  const inspector = page.getByRole('complementary', { name: 'Propriedades do elemento' });
+  await expect(inspector.getByLabel('Texto alternativo · imagem do bloco', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '↶ Desfazer', exact: true }).click();
+  await expect(page.locator('[data-canvas-block]')).toHaveCount(3);
+  await expect(inspector.locator('header')).toHaveText('E-mail');
+  await expect(inspector.getByLabel('Texto alternativo · imagem do bloco', { exact: true })).toHaveCount(0);
+});
+
+test('review opens the third gallery image in the content tab', async ({ page }) => {
+  await seed(page, false, campaign => {
+    const gallery = createSection('gallery');
+    gallery.content.pt.image3 = 'http://example.com/gallery.jpg';
+    campaign.sections!.push(gallery);
+  });
+  await page.locator('[data-canvas-block]').last().focus();
+  const inspector = page.getByRole('complementary', { name: 'Propriedades do elemento' });
+  await expect(inspector.getByRole('tab', { name: 'Estilo' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Revisar e publicar' }).click();
+  await page.getByText('Imagem do bloco 3: use um endereço HTTPS público.').getByRole('button', { name: 'Localizar no e-mail' }).click();
+  await expect(inspector.getByLabel('Texto alternativo · imagem do bloco 3', { exact: true })).toBeVisible();
+});
+
+test('a pending image replacement cannot apply to a different block', async ({ page }) => {
+  const url = 'https://example.com/slow-image.png';
+  let release!: () => void;
+  const responseGate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(url, async route => {
+    await responseGate;
+    await route.fulfill({ path: 'public/brand/granistone-logo.png' });
+  });
+  try {
+    await seed(page, false, campaign => { campaign.sections![1] = createSection('heroEditorial'); });
+    const blocks = page.locator('[data-canvas-block]');
+    const inspector = page.getByRole('complementary', { name: 'Propriedades do elemento' });
+    await blocks.first().focus();
+    await blocks.first().getByRole('button', { name: 'Editar bloco', exact: true }).click();
+    await inspector.getByRole('button', { name: 'Link da web', exact: true }).click();
+    await inspector.getByLabel('URL · imagem do bloco').fill(url);
+    const request = page.waitForRequest(url);
+    await inspector.getByRole('button', { name: 'Usar imagem da web' }).click();
+    await request;
+    await blocks.nth(1).hover();
+    await blocks.nth(1).getByRole('button', { name: 'Editar bloco', exact: true }).click();
+    const response = page.waitForResponse(url);
+    release();
+    await response;
+    await expect(inspector.getByLabel('URL · imagem do bloco')).toHaveCount(0);
+    await expect(blocks.nth(1).locator('.canvas-picture img')).toHaveCount(0);
+  } finally { release(); }
+});
 
 test('slow local storage never replays older text or resurrects removed blocks', async ({ page }) => {
   await page.addInitScript(() => {
@@ -116,6 +239,12 @@ test('image replacement from canvas uses the existing picker and persists alt te
   await inspector.getByLabel('Texto alternativo · imagem do bloco', { exact: true }).fill('Fotografia de teste');
   await expect(page.locator('.visual-email .canvas-picture img')).toHaveAttribute('alt', 'Fotografia de teste');
   await expect(page.locator('.visual-email .canvas-picture img')).toHaveAttribute('src', /^data:image/);
+  await inspector.getByRole('button', { name: 'Editar corte e tamanho' }).click();
+  const crop = page.getByRole('dialog', { name: 'Editar corte da imagem' });
+  await expect(crop).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(crop).toHaveCount(0);
+  await expect(inspector.getByLabel('Texto alternativo · imagem do bloco', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '↶ Desfazer', exact: true }).click();
   await page.getByRole('button', { name: '↷ Refazer', exact: true }).click();
   await page.reload(); await page.getByRole('button', { name: 'Canvas de prova', exact: true }).click();
@@ -183,8 +312,9 @@ test('paste sanitization, link editing, list formatting and review navigation wo
   await expect(page.frameLocator('.preview-stage iframe').locator('a[href="https://granistone.com.br"]')).toHaveText('Conteúdo colado');
   await page.getByRole('button', { name: 'Revisar e publicar', exact: true }).click();
   const review = page.getByRole('dialog', { name: 'Revisar e publicar' });
-  await review.getByRole('button', { name: 'Localizar no e-mail', exact: true }).first().click();
+  await review.getByText('Preencha o assunto.').getByRole('button', { name: 'Localizar no e-mail', exact: true }).click();
   await expect(review).toHaveCount(0); await expect(page.locator('.canvas-inspector')).toBeVisible();
+  await expect(page.locator('.canvas-envelope').getByRole('textbox', { name: 'Assunto', exact: true })).toBeFocused();
 });
 
 test('contextual styles, spacing, color and block alignment share export and global history', async ({ page }) => {

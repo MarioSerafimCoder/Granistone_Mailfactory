@@ -10,6 +10,7 @@ export function ExportDialog({
   language,
   brand,
   html,
+  htmlError,
   onClose,
   onExported,
   onSettings,
@@ -18,6 +19,7 @@ export function ExportDialog({
   language: Language;
   brand: BrandSettings;
   html: string;
+  htmlError: string;
   onClose: () => void;
   onExported: () => void;
   onSettings: () => void;
@@ -84,6 +86,7 @@ export function ExportDialog({
           Conteúdo e endereços preenchidos. Faça um disparo de teste no RD Station.
         </div>
       )}
+      {htmlError ? <p className="alert" role="alert">{htmlError}</p> : !html && <p role="status">Preparando o HTML…</p>}
       <div className="export-grid">
         <button
           className="button primary"

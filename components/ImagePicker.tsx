@@ -8,11 +8,14 @@ import AssetLibrary from './AssetLibrary';
 import ImageCropEditor from './ImageCropEditor';
 import type { SaveState } from '@/lib/workspace-sync';
 
-export default function ImagePicker({ label, value, alt, recommended, materialId, onChange, onAlt, saveState }: {
-  label: string; value: string; alt: string; recommended: string; materialId?: string;
+import type { CropDimensions } from '@/blocks/registry';
+
+export default function ImagePicker({ label, value, alt, crop, materialId, onChange, onAlt, saveState }: {
+  label: string; value: string; alt: string; crop: CropDimensions; materialId?: string;
   onChange: (value: string, suggestedAlt?: string) => void; onAlt: (value: string) => void;
   saveState?: SaveState;
 }) {
+  const recommended = crop.width + ' × ' + crop.height + ' px';
   const [error, setError] = useState('');
   const [cropOpen, setCropOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,7 +95,7 @@ export default function ImagePicker({ label, value, alt, recommended, materialId
         finally { setBusy(false); }
       }}>Hospedar esta imagem</button>}
     </div>
-    {cropOpen && <ImageCropEditor src={value} alt={alt} width={Number(recommended.match(/\d+/)?.[0]) || 1200} height={Number(recommended.match(/×\s*(\d+)/)?.[1]) || 700} onApply={onChange} onClose={() => setCropOpen(false)} />}
+    {cropOpen && <ImageCropEditor src={value} alt={alt} width={crop.width} height={crop.height} onApply={onChange} onClose={() => setCropOpen(false)} />}
     {value && <button type="button" className="text-button" disabled={busy} onClick={() => { revision.current++; onChange(''); setFeedback(''); setUrl(''); }}>Remover imagem</button>}
     <Field label={`Texto alternativo · ${label.toLowerCase()}`} value={alt} placeholder="Descreva o que aparece na imagem" onChange={(event) => onAlt(event.target.value)} />
     {error && <p role="alert" className="alert">{error}</p>}

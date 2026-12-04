@@ -2,12 +2,22 @@ import type { Campaign, Language, RichNode } from '@/types/campaign';
 import type { Section } from '@/types/design';
 import { plainText, richText } from '@/campaigns/model';
 import { sanitizeRichText } from './safety';
+import { sameEditorValue } from './editor-equality';
 
 export type RichFields = Partial<Record<Language, Record<string, RichNode>>>;
+export const mixedTextMark = Symbol('mixed text mark');
 export function textMarkValue(doc: RichNode, type: string, attribute: string): unknown {
-  if (doc.type === 'text') return doc.marks?.find(mark => mark.type === type)?.attrs?.[attribute];
-  for (const child of doc.content ?? []) { const value = textMarkValue(child, type, attribute); if (value !== undefined) return value; }
-  return undefined;
+  let seen = false;
+  let value: unknown;
+  function visit(node: RichNode): boolean {
+    if (node.type !== 'text') return (node.content ?? []).every(visit);
+    const mark = node.marks?.find(mark => mark.type === type)?.attrs?.[attribute];
+    if (seen) return Object.is(value, mark);
+    seen = true;
+    value = mark;
+    return true;
+  }
+  return visit(doc) ? value : mixedTextMark;
 }
 export function applyTextMark(doc: RichNode, type: 'fontSize' | 'fontFamily' | 'lineHeight', attribute: 'size' | 'family' | 'height', value: number | string | undefined): RichNode {
   if (doc.type !== 'text') return { ...doc, ...(doc.content ? { content: doc.content.map(child => applyTextMark(child, type, attribute, value)) } : {}) };
@@ -33,7 +43,7 @@ export function updateLegacyText(campaign: Campaign, language: Language, field: 
 export interface LocalHistory<T> { past: T[]; present: T; future: T[]; group?: string; at: number }
 export const historyOf = <T>(present: T): LocalHistory<T> => ({ past: [], present, future: [], at: 0 });
 export function recordHistory<T>(history: LocalHistory<T>, next: T, group?: string, now = Date.now()): LocalHistory<T> {
-  if (JSON.stringify(history.present) === JSON.stringify(next)) return history;
+  if (sameEditorValue(history.present, next)) return history;
   const merge = !!group && group === history.group && now - history.at < 800;
   return { past: merge ? history.past : [...history.past, history.present].slice(-80), present: next, future: [], group, at: now };
 }
@@ -42,8 +52,11 @@ export function stepHistory<T>(h: LocalHistory<T>, redo = false): LocalHistory<T
   return h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future], at: 0 } : h;
 }
 
-export function campaignFingerprint(c: Campaign): string {
-  return JSON.stringify({ ...c, updatedAt: '', languageState: undefined, status: undefined });
+export function sameCampaignContent(a: Campaign, b: Campaign): boolean {
+  if (a === b) return true;
+  const contentKeys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof Campaign)[]);
+  for (const key of ['updatedAt', 'languageState', 'status'] as const) contentKeys.delete(key);
+  return [...contentKeys].every(key => sameEditorValue(a[key], b[key]));
 }
 
 // Two controls may finish in the same React batch (for example image decoding
@@ -51,11 +64,11 @@ export function campaignFingerprint(c: Campaign): string {
 export function mergeCampaignPatch(base: Campaign, current: Campaign, patch: Partial<Campaign>): Partial<Campaign> {
   const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   const merge = (before: unknown, latest: unknown, incoming: unknown): unknown => {
-    if (JSON.stringify(before) === JSON.stringify(incoming)) return latest;
+    if (sameEditorValue(before, incoming)) return latest;
     if (Array.isArray(before) && Array.isArray(latest) && Array.isArray(incoming) && [...before, ...latest, ...incoming].every(item => record(item) && typeof item.id === 'string')) {
       const byId = (items: Record<string, unknown>[]) => new Map(items.map(item => [item.id, item]));
       const old = byId(before), now = byId(latest), next = byId(incoming);
-      const reordered = JSON.stringify(before.map(item => item.id)) !== JSON.stringify(incoming.map(item => item.id));
+      const reordered = before.length !== incoming.length || before.some((item, index) => item.id !== incoming[index]?.id);
       // A structural change must retain items added by another control in the
       // same batch, without resurrecting items that control already removed.
       const order = reordered
@@ -87,6 +100,6 @@ export function rebaseHostedImages(history: LocalHistory<Campaign>, before: Camp
   collect(before, after);
   if (!replacements.size) return undefined;
   const replace = (value: unknown): unknown => typeof value === 'string' ? replacements.get(value) ?? value : Array.isArray(value) ? value.map(replace) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replace(item)])) : value;
-  if (campaignFingerprint(replace(before) as Campaign) !== campaignFingerprint(after)) return undefined;
+  if (!sameCampaignContent(replace(before) as Campaign, after)) return undefined;
   return { ...history, past: history.past.map(c => replace(c) as Campaign), present: after, future: history.future.map(c => replace(c) as Campaign) };
 }

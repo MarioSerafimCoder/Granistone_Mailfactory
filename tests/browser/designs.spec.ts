@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createCampaign } from '../../campaigns/model';
+import { blockRegistry } from '../../blocks/registry';
 import { defaultBrand } from '../../data/brand';
 const auth = { 'oai-authenticated-user-id': 'design-owner', 'oai-authenticated-user-email': 'local@studio.test', origin: 'https://studio.example.com', 'sec-fetch-site': 'same-origin' };
 async function authenticate(page: Page) {
@@ -19,7 +20,7 @@ test('free blocks, saved library, campaign copy and shared custom templates work
   await page.locator('.editor-secondary summary').click(); await page.getByRole('button', { name: 'Configurações avançadas', exact: true }).click();
   await page.getByRole('button', { name: 'Adicionar bloco', exact: true }).click();
   const catalog = page.getByRole('dialog', { name: 'Adicionar bloco' });
-  await expect(catalog.locator('.block-catalog button')).toHaveCount(17);
+  await expect(catalog.locator('.block-catalog button')).toHaveText(Object.values(blockRegistry).map(block => block.name));
   await catalog.getByRole('button', { name: 'Texto centralizado', exact: true }).click();
   const cards = page.locator('.section-card');
   await cards.first().getByLabel('Título do bloco', { exact: true }).fill('Pedra natural');

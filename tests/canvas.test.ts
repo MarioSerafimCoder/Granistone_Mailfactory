@@ -3,12 +3,33 @@ import assert from 'node:assert/strict';
 import { createCampaign, editCampaign, plainText, richText } from '../campaigns/model';
 import { createSection, sectionsValid } from '../blocks/registry';
 import { duplicateSection, moveSection, moveSectionTo } from '../blocks/model';
-import { applyTextMark, fieldDocument, historyOf, mergeCampaignPatch, rebaseHostedImages, recordHistory, stepHistory, textMarkValue, updateLegacyText, updateSectionText } from '../lib/canvas-model';
+import { applyTextMark, fieldDocument, historyOf, mixedTextMark, mergeCampaignPatch, rebaseHostedImages, recordHistory, stepHistory, textMarkValue, updateLegacyText, updateSectionText } from '../lib/canvas-model';
 import { decodeBackup, isCampaign } from '../lib/storage';
 import { defaultBrand } from '../data/brand';
 import { renderEmail } from '../export/render';
+import { designChecks } from '../export/design-checks';
 import { publicationSignature } from '../lib/publication-signature';
 import { applySectionTranslation, sectionTranslationItems } from '../lib/translation';
+
+test('gallery preflight accepts two images and checks the description of a third when present', () => {
+  const gallery = createSection('gallery');
+  Object.assign(gallery.content.pt, { image: 'https://example.com/one.jpg', alt: 'Primeira foto', image2: 'https://example.com/two.jpg', alt2: 'Segunda foto' });
+  const campaign = createCampaign({ sections: [gallery] });
+  const errors = () => designChecks(campaign, 'pt').filter(check => check.severity === 'error');
+  assert.deepEqual(errors(), []);
+  delete gallery.content.pt.image3;
+  delete gallery.content.pt.alt3;
+  assert.deepEqual(errors(), []);
+  gallery.content.pt.image3 = 'https://example.com/three.jpg';
+  assert.deepEqual(errors().map(check => check.field), ['alt3']);
+});
+
+test('text style detects mixed values, including default text', () => {
+  const doc = richText('Texto sem tamanho');
+  doc.content?.push(applyTextMark(richText('Texto com tamanho'), 'fontSize', 'size', 32).content![0]);
+  assert.equal(textMarkValue(doc, 'fontSize', 'size'), mixedTextMark);
+  assert.equal(textMarkValue(applyTextMark(doc, 'fontSize', 'size', 16), 'fontSize', 'size'), 16);
+});
 
 test('style panel formatting applies font and size to a whole field and reaches email HTML', async () => {
   const section = createSection('headerText');

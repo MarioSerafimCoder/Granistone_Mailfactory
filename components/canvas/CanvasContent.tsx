@@ -37,7 +37,7 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
     const supportsBody = key === 'text' && ['bodyText', 'shortText', 'centeredText', 'heroEditorial', 'heroProduct', 'imageText', 'textImage', 'product', 'cta', 'complementaryFooter'].includes(section.type);
     return <InlineText key={key + language} label={label} kind={supportsBody ? 'body' : kind} value={value} readOnly={readOnly}
       onSelect={() => onSelect({ id: section.id, field: key, kind: 'text' })} onUndo={onUndo} onRedo={onRedo}
-      onChange={value => { const next = updateSectionText(section, language, key, value); if (supportsBody) next.richBody = { ...next.richBody, [language]: value }; onChange(next, `${section.id}:${language}:${key}`); }} />;
+      onChange={(value, typing) => { const next = updateSectionText(section, language, key, value); if (supportsBody) next.richBody = { ...next.richBody, [language]: value }; onChange(next, typing ? `${section.id}:${language}:${key}` : undefined); }} />;
   };
   const image = (suffix = '') => <Picture src={c['image' + suffix] || ''} alt={c['alt' + suffix] || ''} label={suffix ? `Imagem do bloco ${suffix}` : 'Imagem do bloco'} readOnly={readOnly} onClick={() => onSelect({ id: section.id, field: 'image' + suffix, kind: 'image' })} />;
   const copy = (suffix = '') => <>{text('title' + suffix, 'title')}{text('text' + suffix)}</>;
@@ -75,7 +75,7 @@ export function TemplateContent({ campaign, language, readOnly, onChange, onSele
   const has = (id: string) => campaign.blocks.some(b => b.id === id && b.enabled);
   const text = (field: string, label: string, kind: 'title' | 'text' | 'body' | 'button' | 'kicker' = 'text') => <InlineText key={field + language} label={label} kind={kind} links={field !== 'articleTitle' && kind !== 'button'} readOnly={readOnly}
     value={field === 'body' ? c.body : fieldDocument(String(c[field as keyof typeof c] ?? ''), campaign.richFields?.[language]?.[field])}
-    onSelect={() => onSelect({ id: 'legacy', field, kind: 'text' })} onUndo={onUndo} onRedo={onRedo} onChange={value => onChange(updateLegacyText(campaign, language, field, value), `legacy:${language}:${field}`)} />;
+    onSelect={() => onSelect({ id: 'legacy', field, kind: 'text' })} onUndo={onUndo} onRedo={onRedo} onChange={(value, typing) => onChange(updateLegacyText(campaign, language, field, value), typing ? `legacy:${language}:${field}` : undefined)} />;
   const photo = (slot: 'hero' | 'application') => has(slot) ? <Picture src={c[slot === 'hero' ? 'heroImage' : 'applicationImage']} alt={c[slot === 'hero' ? 'heroAlt' : 'applicationAlt']} label={slot === 'hero' ? 'Imagem principal' : 'Imagem de aplicação'} readOnly={readOnly} onClick={() => onSelect({ id: 'legacy', field: slot === 'hero' ? 'heroImage' : 'applicationImage', kind: 'image' })} /> : null;
   const heading = (align = campaign.alignment) => <div className="canvas-legacy-heading" style={{ textAlign: align }}>{text('kicker', 'Chamada', 'kicker')}{campaign.template === 'product-architect' && <div className="canvas-material-heading">{text('materialName', 'Material', 'title')}</div>}{text('headline', 'Título', 'title')}{text('subheadline', 'Subtítulo')}</div>;
   const body = has('body') ? text('body', 'Texto editorial', 'body') : null;

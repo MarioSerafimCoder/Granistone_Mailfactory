@@ -9,6 +9,7 @@ import type {} from '@tiptap/extension-underline';
 import { MailyKit, PlaceholderExtension, VariableExtension } from '@maily-to/core/extensions';
 import { sanitizeRichText, hasRestrictedFormatting } from '@/lib/safety';
 import type { RichNode } from '@/types/campaign';
+import { textStyleMarks } from './text-style-marks';
 // Maily's bubble components expect its text/color storage even with menus hidden.
 // Keep the native kit and remove layout extensions; normalize all persisted output.
 const restrictedKit = MailyKit.extend({
@@ -37,6 +38,7 @@ const disabled = ['slash-command', 'htmlCodeBlock', 'inlineImage'].map((name) =>
 );
 const extensions = [
   restrictedKit,
+  ...textStyleMarks,
   TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] }),
   ...disabled,
   VariableExtension.configure({ variables: [] }),

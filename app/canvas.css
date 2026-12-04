@@ -37,6 +37,14 @@
 .editor-global-tools { display: flex; flex: none; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; }
 .editor-global-tools .language-tabs { padding: 2px; gap: 2px; background: var(--ui-hover); border-radius: 7px; }
 .editor-global-tools .language-tabs button { padding: 7px 8px; min-width: 34px; border-radius: 5px; font-size: 12px; font-weight: 600; }
+.editor-language-status { max-width: 115px; color: var(--ui-secondary); font-size: 11px; line-height: 1.2; }
+.editor-translate { position: relative; }
+.editor-translate summary { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.editor-translate summary::-webkit-details-marker { display: none; }
+.editor-translate > div { position: absolute; z-index: 65; top: calc(100% + 6px); left: 0; min-width: 175px; padding: 5px; background: var(--ui-elevated); border: 1px solid var(--ui-border); border-radius: 7px; box-shadow: 0 8px 20px #0002; display: grid; }
+.editor-translate > div button { text-align: left; padding: 8px; border-radius: 4px; }
+.editor-translate > div button:hover { background: var(--ui-hover); }
+.editor-template-preview { max-width: 380px; margin-inline: auto; }
 .editor-global-tools .language-tabs button.active { background: var(--ui-elevated); color: var(--ui-text); box-shadow: 0 1px 4px var(--ui-shadow); }
 .editor-history-tools { display: flex; gap: 2px; border-left: 1px solid var(--ui-border); padding-left: 8px; }
 .editor-history-tools .icon-button { width: 30px; height: 30px; font-size: 20px; }
@@ -103,6 +111,16 @@
 .canvas-block-mini i:nth-child(2) { width: 68%; }
 .canvas-block-mini i:nth-child(3) { width: 85%; }
 .canvas-block-mini[class*="hero"] i:first-child, .mini-banner i:first-child, .mini-gallery i:first-child { height: 11px; background: #b8b3aa; }
+.mini-headerText i:first-child { height: 7px; width: 85%; }
+.mini-headerText i:nth-child(n+2), .mini-singleImage i:nth-child(n+2), .mini-button i:nth-child(n+2), .mini-divider i:nth-child(n+2), .mini-spacer i { display: none; }
+.mini-singleImage i:first-child { height: 20px; background: linear-gradient(145deg, #d6ccc0 45%, #a59b8d 46%); }
+.mini-button i:first-child, .mini-cta i:last-child { height: 9px; width: 15px; background: #6d3634; align-self: center; }
+.mini-imagePair, .mini-imageText, .mini-textImage { display: grid; align-items: center; grid-template-columns: 1fr 1fr; }
+.mini-imagePair i:nth-child(-n+2), .mini-imageText i:first-child, .mini-textImage i:nth-child(2) { width: 100%; height: 19px; background: #b8b3aa; }
+.mini-imagePair i:last-child, .mini-imageText i:last-child, .mini-textImage i:last-child { display: none; }
+.mini-divider i:first-child { height: 1px; }
+.mini-spacer { border-style: dashed; }
+.mini-quote { border-left: 3px solid #6d3634; }
 .mini-imageText, .mini-textImage, .mini-twoProducts, .mini-product { flex-direction: row; align-items: stretch; }
 .mini-imageText i:first-child, .mini-textImage i:nth-child(2), .mini-twoProducts i:first-child, .mini-twoProducts i:nth-child(2), .mini-product i:first-child { width: 45%; height: auto; background: #b8b3aa; }
 .mini-singleImage i:first-child { width: 100%; height: 19px; background: #b8b3aa; }
@@ -123,6 +141,9 @@
 .canvas-inspector input[type=range] { display: block; width: 100%; margin: 12px 0 24px; }
 .visual-stage { flex: 1; min-width: 0; overflow: auto; padding: 22px 20px 60px; background: #e8e6e2; }
 .canvas-envelope { width: 600px; margin: 0 auto 12px; padding: 10px 14px; display: grid; grid-template-columns: 3fr 2fr; gap: 12px; background: var(--granistone-surface); border: 1px solid var(--granistone-line); }
+.canvas-envelope:has(.canvas-stage-actions) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; }
+.canvas-stage-actions { align-self: end; }
+.canvas-stage-actions button { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .canvas-envelope .field { min-width: 0; margin: 0; }
 .canvas-envelope input { font-size: 12px; padding: 6px 8px; }
 .visual-email { width: 600px; margin: 0 auto; background: white; box-shadow: 0 8px 32px #00000012; font: 16px/1.7 Arial,sans-serif; color: #111; }
@@ -167,6 +188,7 @@
 .canvas-text:has(.tiptap p:only-child:empty):before { content: attr(data-field-label); color: #9d9690; opacity: .75; position: absolute; pointer-events: none; }
 .canvas-text .tiptap a { color: inherit; text-decoration: underline; }
 .canvas-text .tiptap ul { list-style: disc; padding-left: 25px; }
+.canvas-text .tiptap ol { list-style: decimal; padding-left: 25px; }
 .canvas-title { font: normal 30px/1.2 Georgia,'Times New Roman',serif; margin-bottom: 20px; }
 .canvas-text:not(.canvas-title):not(.canvas-kicker):not(.canvas-button), .canvas-body { margin-bottom: 16px; }
 .canvas-kicker { font: 10px/1.5 Arial,sans-serif; letter-spacing: 2px; color: #777; margin-bottom: 18px; }
@@ -278,12 +300,16 @@
 .canvas-block.drop-before:before, .canvas-block.drop-after:after { background: var(--ui-focus); }
 .canvas-inspector { width: 312px; }
 .canvas-inspector-body .section-fields { padding: 0; }
+.canvas-remove-notice { position: fixed; z-index: 70; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; max-width: calc(100% - 48px); color: var(--ui-text); background: var(--ui-elevated); border: 1px solid var(--ui-border); border-radius: 8px; box-shadow: 0 8px 22px #0003; }
+.canvas-review-language h3 { display: flex; align-items: baseline; gap: 10px; }
+.canvas-review-language h3 span { font-size: 13px; font-weight: normal; color: var(--ui-secondary); }
 .review-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--ui-border); padding-top: 16px; margin-top: 18px; }
 .edit-lease-bar.compact { position: relative; }
 .edit-lease-bar.compact .lease-error { position: absolute; z-index: 40; top: calc(100% + 13px); left: 0; width: max-content; max-width: 360px; white-space: normal; padding: 10px 12px; border: 1px solid var(--ui-warning); border-radius: 5px; background: var(--ui-warning-bg); color: var(--ui-warning); box-shadow: 0 5px 18px var(--ui-shadow); }
 .edit-lease-bar.compact > div:last-child { gap: 5px; }
 @media (max-width: 1250px) {
   .editor-title-group { max-width: 180px; }
+  .editor-language-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .canvas-library { width: 250px; }
   .canvas-inspector { width: 285px; }
   .editor-heading-actions .editor-review-publish { display: inline-flex; }

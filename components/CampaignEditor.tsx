@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { BrandSettings, Campaign, Language, TemplateId } from '@/types/campaign';
 import { campaignTypes, statuses } from '@/types/campaign';
-import { changeTemplate, languageStates } from '@/campaigns/model';
+import { changeTemplate, languages, languageStates } from '@/campaigns/model';
 import { saveLabels } from '@/lib/workspace-sync';
 import { editorName, activityTime } from '@/lib/workspace-display';
 import type { SyncMetadata } from '@/types/workspace';
@@ -24,6 +24,8 @@ import PublishDialog from './PublishDialog';
 import type { SaveState } from '@/lib/use-studio';
 import { renderEmail } from '@/export/render';
 import { recoverPreviewLogo } from '@/components/email/preview-logo';
+import TemplateThumbnail from './TemplateThumbnail';
+import { sameEditorValue } from '@/lib/editor-equality';
 import TranslateDialog from './TranslateDialog';
 import SectionsEditor from './SectionsEditor';
 import BackgroundEditor, { ColorField } from './BackgroundEditor';
@@ -72,9 +74,15 @@ export default function CampaignEditor({
   const history = useCampaignHistory(campaign, language, readOnly, onChange);
   const [advanced, setAdvanced] = useState(false), [review, setReview] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [editImages, setEditImages] = useState(true);
+  const canvasActive = editImages && !advanced;
+  const [templateChoice, setTemplateChoice] = useState<TemplateId>();
+  const targetTemplate = templateChoice && getTemplate(templateChoice);
+  const templatePreview = useMemo(() => templateChoice ? changeTemplate(campaign, templateChoice) : undefined, [campaign, templateChoice]);
   useEffect(() => {
+    if (readOnly || (!canvasActive && !advanced)) return;
     const keydown = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"],[role="dialog"]')) return;
+      if (!(event.target instanceof HTMLElement) || event.target.closest('input,textarea,select,[contenteditable="true"],dialog,[role="dialog"]')) return;
       if ((event.ctrlKey || event.metaKey) && ['z', 'y'].includes(event.key.toLowerCase())) {
         event.preventDefault();
         if (event.shiftKey || event.key.toLowerCase() === 'y') history.redo(); else history.undo();
@@ -82,7 +90,7 @@ export default function CampaignEditor({
     };
     window.addEventListener('keydown', keydown);
     return () => window.removeEventListener('keydown', keydown);
-  }, [history]);
+  }, [advanced, canvasActive, history, readOnly]);
   const [saveTemplate, setSaveTemplate] = useState(false), [converting, setConverting] = useState(false);
   const [notice, setNotice] = useState('');
   const design = campaign.design ?? defaultDesign();
@@ -94,35 +102,38 @@ export default function CampaignEditor({
   const [mobile, setMobile] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
-  const [editImages, setEditImages] = useState(true);
-  const [preview, setPreview] = useState({ html: '', signature: '', error: '' });
   const [loadedPreview, setLoadedPreview] = useState('');
-  const previewSource = preview.html;
-  const signature = JSON.stringify({ campaign, language, brand });
-  const ready = preview.signature === signature && !!preview.html;
+  const previewInput = useMemo(() => ({
+    language, brand, content: campaign.content[language], rich: campaign.richFields?.[language],
+    template: campaign.template, templateLayout: campaign.templateLayout, blocks: campaign.blocks,
+    alignment: campaign.alignment, design: campaign.design, removedRows: campaign.removedTemplateRows,
+    sections: campaign.sections?.map(({ content, richBody, richFields, ...section }) => ({
+      ...section, content: content[language], richBody: richBody?.[language], richFields: richFields?.[language],
+    })),
+    fallbackTitle: campaign.content[language].subject ? undefined : campaign.title,
+  }), [brand, campaign, language]);
+  const [preview, setPreview] = useState<{ html: string; error: string; input: typeof previewInput }>();
+  const currentPreview = preview && sameEditorValue(preview.input, previewInput);
+  const samePreviewView = preview?.input.language === language && preview.input.template === campaign.template;
+  const previewSource = samePreviewView ? preview.html : '';
+  const previewError = currentPreview ? preview.error : '';
+  const ready = !!currentPreview && !!previewSource;
+  const needsHtml = !canvasActive || exportOpen;
   useEffect(() => {
+    if (!needsHtml || currentPreview) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       renderEmail(campaign, language, brand)
-        .then((html) => {
-          if (!cancelled) setPreview({ html, signature, error: '' });
-        })
+        .then(html => { if (!cancelled) setPreview({ html, input: previewInput, error: '' }); })
         .catch((error: Error) => {
-          if (!cancelled) {
-            setPreview({
-              html: '',
-              signature,
-              error: error.message || 'Não foi possível gerar o preview.',
-            });
-          }
+          if (!cancelled) setPreview({ html: '', input: previewInput, error: error.message || 'Não foi possível gerar a prévia.' });
         });
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [brand, campaign, language, signature, readOnly]);
+    }, canvasActive ? 0 : 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [brand, campaign, canvasActive, currentPreview, language, needsHtml, previewInput]);
   const update = history.change;
+  const states = languageStates(campaign);
+  const plannedLanguages = languages(campaign);
   const updateSections = (sections: NonNullable<Campaign['sections']>) => update({ sections, templateLayout: legacy ? true : undefined });
   const reorderSection = (from: number, to: number) => {
     const rows = compositionRows(campaign);
@@ -151,7 +162,15 @@ export default function CampaignEditor({
           {leaseControls}
         </div>
         <div className="editor-global-tools">
-          <div className="language-tabs" aria-label="Idioma do canvas">{(['pt', 'en', 'es'] as const).map(lang => <button key={lang} aria-label={lang === 'pt' ? 'PORTUGUÊS' : lang === 'en' ? 'ENGLISH' : 'ESPAÑOL'} title={lang === 'pt' ? 'Português' : lang === 'en' ? 'English' : 'Español'} className={language === lang ? 'active' : ''} onClick={() => setLanguage(lang)}>{lang.toUpperCase()}</button>)}</div>
+          <div className="language-tabs" aria-label="Idioma do canvas">{(['pt', 'en', 'es'] as const).map(lang => <button key={lang} aria-label={lang === 'pt' ? 'PORTUGUÊS' : lang === 'en' ? 'ENGLISH' : 'ESPAÑOL'} aria-describedby={lang === language ? 'editor-language-status' : undefined} aria-pressed={language === lang} title={(lang === 'pt' ? 'Português' : lang === 'en' ? 'English' : 'Español') + ' · ' + (plannedLanguages.includes(lang) ? states[lang].status : 'Fora do planejamento')} className={language === lang ? 'active' : ''} onClick={() => setLanguage(lang)}>{lang.toUpperCase()}</button>)}</div>
+          <span className="editor-language-status" id="editor-language-status">{plannedLanguages.includes(language) ? states[language].status : 'Fora do planejamento'}</span>
+          {!readOnly && <details className="editor-translate">
+            <summary className="button"><Languages size={15} /> Traduzir</summary>
+            <div aria-label="Traduzir a partir do português">
+              <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); setTranslateTarget('en'); }}>Converter para inglês</button>
+              <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); setTranslateTarget('es'); }}>Converter para espanhol</button>
+            </div>
+          </details>}
           <div className="editor-history-tools"><button className="icon-button" title="Desfazer · Ctrl+Z" aria-label="↶ Desfazer" disabled={!history.canUndo} onClick={history.undo}>↶</button><button className="icon-button" title="Refazer · Ctrl+Shift+Z" aria-label="↷ Refazer" disabled={!history.canRedo} onClick={history.redo}>↷</button></div>
           <span className={`save-indicator save-${saveState}`} role={['error', 'conflict'].includes(saveState) ? 'alert' : 'status'} title={saveLabels[saveState]}>
             <Check size={14} aria-hidden="true" />
@@ -163,7 +182,7 @@ export default function CampaignEditor({
           {campaignRevision && <button className="button editor-history" onClick={onHistory}>Histórico</button>}
           <button className="button primary editor-review-publish" onClick={() => { setReview(true); setEditImages(true); setAdvanced(false); }}>Revisar e publicar</button>
           <details className="editor-secondary"><summary className="icon-button" aria-label="Mais ações" title="Mais ações">•••</summary><div>
-            <button className="button" disabled={!ready} onClick={() => setExportOpen(true)}>Exportar HTML</button>
+            <button className="button" onClick={() => setExportOpen(true)}>Exportar HTML</button>
             <button className="button" onClick={() => { setEditImages(false); setAdvanced(false); }}>Visualizar HTML final</button>
             {onDuplicate && <button className="button" title="Criar uma cópia completa desta campanha" onClick={onDuplicate}>Duplicar campanha</button>}
             <button className="button" title="Criar um modelo reutilizável com textos para preencher" disabled={readOnly} onClick={() => setSaveTemplate(true)}>Salvar como template</button>
@@ -171,7 +190,7 @@ export default function CampaignEditor({
             {advanced && <button className="button" onClick={() => { setAdvanced(false); setEditImages(true); }}>Fechar configurações</button>}
             {onSync && <button className="button" onClick={onSync}>Sincronizar agora</button>}
             {!!campaignChoices?.length && onSwitchCampaign && <label className="editor-overflow-status">Trocar campanha<select aria-label="Trocar campanha" value="" onChange={event => { if (event.target.value) onSwitchCampaign(event.target.value); }}><option value="">Escolher campanha…</option>{campaignChoices.filter(item => item.id !== campaign.id).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>}
-            <label className="editor-overflow-status">Status {language.toUpperCase()}<select aria-label="Status da campanha" disabled={readOnly} value={languageStates(campaign)[language].status} onChange={(e) => update({ status: e.target.value as Campaign['status'] })}>{statuses.map(s => <option key={s}>{s}</option>)}</select></label>
+            <label className="editor-overflow-status">Status {language.toUpperCase()}<select aria-label="Status da campanha" disabled={readOnly} value={states[language].status} onChange={(e) => update({ status: e.target.value as Campaign['status'] })}>{statuses.map(s => <option key={s}>{s}</option>)}</select></label>
             {activity?.updatedAt && <small className="editor-activity" title={activityTime(activity.updatedAt)}>Última alteração por {editorName(activity.updatedBy)} · {activityTime(activity.updatedAt)}</small>}
           </div></details>
         </div>
@@ -186,8 +205,8 @@ export default function CampaignEditor({
           </div>
         </div>
       )}
-      <div hidden={!editImages || advanced}>
-        <VisualWorkspace campaign={campaign} brand={brand} language={language} onLanguage={setLanguage} readOnly={readOnly} onChange={update} onUndo={history.undo} onRedo={history.redo} saveState={saveState} onAdvanced={(tab = 'content') => { setAdvanced(true); setTab(tab); }} review={review} onReviewClose={() => setReview(false)} onFinalPreview={() => setEditImages(false)} onExport={() => setExportOpen(true)} onPublish={() => setPublishOpen(true)} canExport={ready} canPublish={!readOnly && !['saving', 'conflict', 'offline', 'error', 'paused'].includes(saveState)} />
+      <div hidden={!canvasActive}>
+        <VisualWorkspace key={campaign.template} active={canvasActive} historyVersion={history.version} onChooseTemplate={setTemplateChoice} onSettings={onSettings} campaign={campaign} brand={brand} language={language} onLanguage={setLanguage} readOnly={readOnly} onChange={update} onUndo={history.undo} onRedo={history.redo} saveState={saveState} onAdvanced={(tab = 'content') => { setAdvanced(true); setTab(tab); }} review={review} onReviewClose={() => setReview(false)} onFinalPreview={() => setEditImages(false)} onExport={() => setExportOpen(true)} onPublish={() => setPublishOpen(true)} canPublish={!readOnly && !['saving', 'conflict', 'offline', 'error', 'paused'].includes(saveState)} />
       </div>
       <div className={`editor-workspace${!advanced ? ' final-workspace' : ''}`} hidden={editImages && !advanced}>
         {advanced && <div className="edit-panel">
@@ -201,13 +220,6 @@ export default function CampaignEditor({
             <button className={language === 'es' ? 'active' : ''} onClick={() => setLanguage('es')}>
               ESPAÑOL
             </button>
-          </div>
-          <div className="translation-bar">
-            <span><Languages size={14} /> Tradução a partir do português</span>
-            <div>
-              <button type="button" disabled={readOnly || language === 'en'} onClick={() => setTranslateTarget('en')}>Converter para inglês</button>
-              <button type="button" disabled={readOnly || language === 'es'} onClick={() => setTranslateTarget('es')}>Converter para espanhol</button>
-            </div>
           </div>
           <div className="editor-tabs">
             <button className={tab === 'design' ? 'active' : ''} onClick={() => setTab('design')}>Fundos</button>
@@ -324,7 +336,7 @@ export default function CampaignEditor({
             {tab === 'blocks' && <>
               <section className="form-section">
                 <h3>Template Granistone</h3>
-                <Select label="Template" value={campaign.template} onChange={e => update({ ...changeTemplate(campaign, e.target.value as TemplateId), status: undefined })}>
+                <Select label="Template" value={campaign.template} onChange={e => setTemplateChoice(e.target.value as TemplateId)}>
                   {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </Select>
                 <p className="muted">{getTemplate(campaign.template).description}</p>
@@ -389,11 +401,11 @@ export default function CampaignEditor({
               <strong>{campaign.content[language].subject || 'Seu assunto aparece aqui'}</strong>
               <small>{campaign.content[language].preheader || 'Preheader do e-mail'}</small>
             </div>
-            {preview.error ? (
+            {previewError ? (
               <p className="alert" role="alert">
-                {preview.error}
+                {previewError}
               </p>
-            ) : preview.html ? (
+            ) : previewSource ? (
               <iframe
                 title={`Preview ${mobile ? 'mobile' : 'desktop'} do e-mail`}
                 sandbox="allow-same-origin"
@@ -405,8 +417,8 @@ export default function CampaignEditor({
                   document.addEventListener('click', event => event.preventDefault());
                   setLoadedPreview(previewSource);
                 }}
-                aria-busy={loadedPreview !== previewSource}
-                style={{ width: mobile ? 375 : 600, pointerEvents: loadedPreview === previewSource ? 'auto' : 'none' }}
+                aria-busy={!ready || loadedPreview !== previewSource}
+                style={{ width: mobile ? 375 : 600, pointerEvents: ready && loadedPreview === previewSource ? 'auto' : 'none' }}
               />
             ) : (
               <div className="preview-loading">Preparando seu e-mail…</div>
@@ -418,6 +430,19 @@ export default function CampaignEditor({
           </div>
         </div>
       </div>
+      {targetTemplate && templatePreview && <Modal title="Prévia do template" onClose={() => setTemplateChoice(undefined)}>
+        <div className="editor-template-preview"><TemplateThumbnail template={targetTemplate.id} label={targetTemplate.label} campaign={templatePreview} brand={brand} language={language} /></div>
+        <h3>{targetTemplate.label}</h3>
+        <p>{targetTemplate.description}</p>
+        <p>Aplicar este template substitui a estrutura atual pelos blocos do modelo. Você pode reverter a troca pelo botão Desfazer.</p>
+        <div className="modal-actions">
+          <button className="button" onClick={() => setTemplateChoice(undefined)}>Cancelar</button>
+          <button className="button primary" disabled={readOnly} onClick={() => {
+            update({ ...templatePreview, status: undefined });
+            setTemplateChoice(undefined);
+          }}>Aplicar template</button>
+        </div>
+      </Modal>}
       {saveTemplate && <SavedDesignDialog initial={{ kind: 'template', payload: blueprintFromCampaign(campaign) }} onClose={() => setSaveTemplate(false)} onSaved={() => setNotice('Template salvo na biblioteca compartilhada.')} />}
       {converting && <Modal title="Converter em blocos livres" onClose={() => setConverting(false)}><p>A estrutura será reorganizada em seções independentes. Revise a nova composição no preview. O conteúdo original continuará preservado na campanha e no histórico.</p>{conversion.length > 40 && <p className="alert">A conversão geraria {conversion.length} blocos. O limite é de 40.</p>}<div className="modal-actions"><button className="button" onClick={() => setConverting(false)}>Cancelar</button><button className="button primary" disabled={conversion.length > 40} onClick={() => { update({ sections: conversion, templateLayout: undefined }); setConverting(false); setTab('content'); }}>Converter estrutura</button></div></Modal>}
       {publishOpen && <PublishDialog campaign={campaign} brand={brand} language={language} campaignRevision={campaignRevision} saveState={saveState} onChange={update} onClose={() => setPublishOpen(false)} />}
@@ -432,7 +457,8 @@ export default function CampaignEditor({
           campaign={campaign}
           language={language}
           brand={brand}
-          html={ready ? preview.html : ''}
+          html={ready ? previewSource : ''}
+          htmlError={previewError}
           onClose={() => setExportOpen(false)}
           onExported={() => update({ status: 'Exportado' })}
           onSettings={() => {

@@ -24,7 +24,7 @@ test('remove original template blocks, undo and persist removal', async ({ page 
   await heading.hover();
   await heading.getByRole('button', { name: 'Excluir Título e abertura', exact: true }).click();
   await expect(heading).toHaveCount(0);
-  await page.getByRole('button', { name: /Desfazer/ }).click();
+  await page.getByRole('button', { name: 'Desfazer remoção', exact: true }).click();
   await expect(heading).toBeVisible();
   await page.getByRole('button', { name: 'Abrir estrutura', exact: true }).click();
   await page.locator('.canvas-structure').getByRole('button', { name: 'Excluir Título e abertura', exact: true }).click();
@@ -41,8 +41,8 @@ test('button radius is editable in the style inspector and persists', async ({ p
   await page.locator('.canvas-library').getByRole('button', { name: 'Botão', exact: true }).click();
   const button = page.locator('.canvas-block').getByRole('textbox', { name: 'Texto do botão', exact: true });
   await button.click();
-  await page.getByRole('button', { name: 'Abrir propriedades', exact: true }).click();
-  await page.getByRole('tab', { name: 'Estilo', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Propriedades do elemento' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Estilo', exact: true })).toHaveAttribute('aria-selected', 'true');
   await page.getByLabel('Radius do botão', { exact: true }).fill('24');
   await expect(page.locator('.canvas-block .canvas-button')).toHaveCSS('border-radius', '24px');
   await page.reload();
@@ -109,6 +109,8 @@ test('planning edits keep the chosen template and the template library applies t
   await expect(first.getByRole('textbox', { name: 'Título do bloco', exact: true })).toHaveText('Conteúdo protegido');
   await page.getByRole('button', { name: 'Abrir templates', exact: true }).click();
   await page.locator('.canvas-library').getByRole('button', { name: 'Notice', exact: true }).click();
+  await expect(page.locator('.canvas-legacy.template-notice')).toHaveCount(0);
+  await page.getByRole('dialog', { name: 'Prévia do template' }).getByRole('button', { name: 'Aplicar template' }).click();
   await expect(page.locator('.canvas-legacy.template-notice')).toBeVisible();
   await page.getByRole('button', { name: '↶ Desfazer', exact: true }).click();
   await expect(first.getByRole('textbox', { name: 'Título do bloco', exact: true })).toHaveText('Conteúdo protegido');

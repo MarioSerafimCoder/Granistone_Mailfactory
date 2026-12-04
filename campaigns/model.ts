@@ -1,3 +1,4 @@
+import { sameEditorValue } from '@/lib/editor-equality';
 import type { Campaign, CampaignContent, Language, RichNode, TemplateId } from '@/types/campaign';
 import { getTemplate } from '@/templates/registry';
 export const richText = (text: string): RichNode => ({
@@ -94,11 +95,13 @@ export function languageStates(c: Campaign): NonNullable<Campaign['languageState
 }
 export function reconcileLanguageState(previous: Campaign, next: Campaign, actor?: string): Campaign {
   const before = languageStates(previous), state = languageStates(next);
-  const sharedChanged = ['template', 'blocks', 'alignment', 'materialId', 'design', 'templateLayout', 'removedTemplateRows'].some(key => JSON.stringify(previous[key as keyof Campaign]) !== JSON.stringify(next[key as keyof Campaign]));
+  const sharedChanged = ['template', 'blocks', 'alignment', 'materialId', 'design', 'templateLayout', 'removedTemplateRows'].some(key => !sameEditorValue(previous[key as keyof Campaign], next[key as keyof Campaign]));
   const now = new Date().toISOString();
   for (const lang of ['pt', 'en', 'es'] as const) {
     const sectionView = (c: Campaign) => c.sections?.map(s => ({ ...s, content: s.content[lang], richBody: s.richBody?.[lang], richFields: s.richFields?.[lang] }));
-    const changed = sharedChanged || JSON.stringify(previous.richFields?.[lang]) !== JSON.stringify(next.richFields?.[lang]) || JSON.stringify(previous.content[lang]) !== JSON.stringify(next.content[lang]) || JSON.stringify(sectionView(previous)) !== JSON.stringify(sectionView(next));
+    const changed = sharedChanged || !sameEditorValue(previous.richFields?.[lang], next.richFields?.[lang]) ||
+      !sameEditorValue(previous.content[lang], next.content[lang]) ||
+      (previous.sections !== next.sections && !sameEditorValue(sectionView(previous), sectionView(next)));
     const status = changed && ['Aprovado', 'Exportado'].includes(state[lang].status) ? 'Em produção' : state[lang].status;
     state[lang] = { ...state[lang], status, updatedAt: changed ? now : before[lang].updatedAt };
     if (status === 'Aprovado') {

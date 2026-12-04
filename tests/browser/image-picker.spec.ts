@@ -21,7 +21,7 @@ test('legacy material does not hide folder images; selection and crop preserve t
   await page.route('**/api/assets?**', route => route.fulfill({ json: assets }));
   await page.route('**/api/materials', route => route.fulfill({ json: [] }));
   await page.getByRole('button', { name: campaign.title, exact: true }).click();
-  await expect(page.locator('.preview-stage iframe')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.visual-email')).toBeVisible();
   const emailCanvas = page.locator('.visual-email');
   await page.getByRole('button', { name: 'Editar Imagem principal', exact: true }).click();
   const picker = page.getByRole('complementary', { name: 'Propriedades do elemento' });
@@ -125,7 +125,7 @@ test('crop ratio starts locked and a custom selection saves without stretching',
   await page.route('**/api/assets?**', route => route.fulfill({ json: [asset] }));
   await page.route('**/api/materials', route => route.fulfill({ json: [] }));
   await page.getByRole('button', { name: campaign.title, exact: true }).click();
-  await expect(page.locator('.preview-stage iframe')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.visual-email')).toBeVisible();
   await page.getByRole('button', { name: 'Editar Imagem principal', exact: true }).click();
   const picker = page.getByRole('complementary', { name: 'Propriedades do elemento' });
   await picker.getByRole('button', { name: /Abrir biblioteca de imagens/ }).click();

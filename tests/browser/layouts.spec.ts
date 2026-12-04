@@ -20,7 +20,7 @@ test('real layouts, clickable slots, large local photo, web image and portable e
   const split = canvas.locator('.canvas-columns > div');
   await expect(split).toHaveCount(2);
   await page.screenshot({ path: 'test-results/commercial-empty-slots.png', fullPage: true });
-  await expect(page.locator('.preview-stage iframe')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.visual-email')).toBeVisible();
   await page.getByRole('button', { name: 'Editar Imagem principal', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'Propriedades do elemento' })).toBeVisible();
   const base64 = await page.evaluate(() => {

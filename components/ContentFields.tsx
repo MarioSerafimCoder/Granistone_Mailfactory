@@ -5,6 +5,7 @@ import { Field, TextArea } from './ui';
 import type { Campaign, CampaignContent, Language, StoneMaterial } from '@/types/campaign';
 import { plainText, richText } from '@/campaigns/model';
 import MaterialSelector from './MaterialSelector';
+import { legacyImageCrop } from '@/blocks/registry';
 import ImagePicker from './ImagePicker';
 import type { SaveState } from '@/lib/workspace-sync';
 const MailyTextEditor = dynamic(() => import('./MailyTextEditor'), {
@@ -125,7 +126,7 @@ export default function ContentFields({
             saveState={saveState}
             value={c.heroImage}
             alt={c.heroAlt}
-            recommended="1200 × 700 px"
+            crop={legacyImageCrop.heroImage}
             materialId={campaign.materialId}
             onChange={(heroImage, suggestedAlt) => editSharedImage('heroImage', heroImage, suggestedAlt)}
             onAlt={(heroAlt) => edit({ heroAlt })}
@@ -137,7 +138,7 @@ export default function ContentFields({
             saveState={saveState}
             value={c.applicationImage}
             alt={c.applicationAlt}
-            recommended="1200 × 800 px"
+            crop={legacyImageCrop.applicationImage}
             materialId={campaign.materialId}
             onChange={(applicationImage, suggestedAlt) => editSharedImage('applicationImage', applicationImage, suggestedAlt)}
             onAlt={(applicationAlt) => edit({ applicationAlt })}

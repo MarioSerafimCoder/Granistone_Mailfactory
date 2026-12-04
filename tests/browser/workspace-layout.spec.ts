@@ -49,8 +49,10 @@ test('library search and contextual inspector expose only relevant groups', asyn
   await page.addInitScript(data => localStorage.setItem('granistone-mail-studio:v2', JSON.stringify(data)), { version: 2, campaigns: [campaign], brand: defaultBrand });
   await page.goto('/');
   await page.getByRole('button', { name: campaign.title, exact: true }).click();
-  await page.getByRole('button', { name: 'Abrir biblioteca' }).click();
+  await page.getByRole('button', { name: 'Adicionar bloco', exact: true }).click();
   const library = page.getByRole('complementary', { name: 'Biblioteca de blocos' });
+  await library.getByLabel('Buscar blocos').fill('foto');
+  await expect(library.getByRole('button', { name: 'Galeria', exact: true })).toBeVisible();
   await library.getByLabel('Buscar blocos').fill('galeria');
   await expect(library.locator('.canvas-block-card')).toHaveCount(1);
   await library.getByRole('button', { name: 'Galeria' }).click();

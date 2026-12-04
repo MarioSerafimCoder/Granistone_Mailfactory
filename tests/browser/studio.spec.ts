@@ -127,6 +127,7 @@ test('template library, creation, newsletter reorder and narrow screen', async (
   await page.getByRole('button', { name: 'Subir Evento', exact: true }).click();
   await expect(page.getByLabel('Template', { exact: true })).toHaveValue('newsletter');
   await page.getByLabel('Template', { exact: true }).selectOption('notice');
+  await page.getByRole('dialog', { name: 'Prévia do template' }).getByRole('button', { name: 'Aplicar template' }).click();
   await expect(page.locator('.legacy-block-controls').getByRole('checkbox')).toHaveCount(2);
   await page.getByRole('button', { name: 'Voltar às campanhas', exact: true }).click();
   await page.getByLabel('Buscar campanhas', { exact: true }).fill('Newsletter de teste');
@@ -153,6 +154,7 @@ test('translation keeps Portuguese and creates Spanish, while visual library sta
   await page.getByRole('button', { name: 'Criar campanha', exact: true }).click();
   await page.locator('.editor-secondary summary').click(); await page.getByRole('button', { name: 'Configurações avançadas', exact: true }).click();
   await page.getByLabel('Headline', { exact: true }).fill('Pedra natural');
+  await page.getByText('Traduzir', { exact: true }).click();
   await page.getByRole('button', { name: 'Converter para espanhol', exact: true }).click();
   await page.getByRole('button', { name: 'Gerar em espanhol', exact: true }).click();
   await expect(page.getByLabel('Headline', { exact: true })).toHaveValue('Piedra natural');

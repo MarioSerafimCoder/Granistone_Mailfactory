@@ -1,46 +1,14 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Editor, Mark, mergeAttributes } from '@tiptap/core';
+import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import type { RichNode } from '@/types/campaign';
 import { safeUrl, sanitizeRichText, emailFontFamilies } from '@/lib/safety';
-
-const clampFontSize = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
-const fontFamilies = emailFontFamilies;
-const fontFamily = (value: unknown) => typeof value === 'string' && Object.hasOwn(fontFamilies, value) ? value : undefined;
-const FontFamily = Mark.create({
-  name: 'fontFamily',
-  addAttributes() { return { family: { default: null, parseHTML: (element: HTMLElement) => fontFamily(element.getAttribute('data-font-family')), renderHTML: (attributes: { family?: unknown }) => {
-    const family = fontFamily(attributes.family);
-    return family ? { 'data-font-family': family, style: `font-family:${fontFamilies[family]}` } : {};
-  } } }; },
-  parseHTML() { return [{ tag: 'span[data-font-family]' }]; },
-  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
-});
-const FontSize = Mark.create({
-  name: 'fontSize',
-  addAttributes() {
-    return { size: { default: null, parseHTML: (element: HTMLElement) => clampFontSize(Number.parseInt(element.style.fontSize, 10)), renderHTML: (attributes: { size?: unknown }) => {
-      const size = clampFontSize(attributes.size);
-      return size ? { style: `font-size:${size}px` } : {};
-    } } };
-  },
-  parseHTML() { return [{ tag: 'span[style*="font-size"]' }]; },
-  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
-});
-const LineHeight = Mark.create({
-  name: 'lineHeight',
-  addAttributes() { return { height: { default: null, parseHTML: (element: HTMLElement) => Number(element.style.lineHeight) || null, renderHTML: (attributes: { height?: unknown }) => {
-    const height = Number(attributes.height);
-    return height >= 1 && height <= 2.5 ? { style: `line-height:${height}` } : {};
-  } } }; },
-  parseHTML() { return [{ tag: 'span[style*="line-height"]' }]; },
-  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
-});
+import { fontFamilyValue, fontSizeValue, textStyleMarks } from '../text-style-marks';
 
 function fieldValue(value: RichNode, links: boolean): RichNode {
   const clean = sanitizeRichText(value);
@@ -50,7 +18,7 @@ function fieldValue(value: RichNode, links: boolean): RichNode {
 
 export default function InlineText({ value, label, kind = 'text', links = kind !== 'button', readOnly, onChange, onSelect, onUndo, onRedo }: {
   value: RichNode; label: string; kind?: 'title' | 'text' | 'body' | 'button' | 'kicker'; links?: boolean; readOnly: boolean;
-  onChange: (v: RichNode) => void; onSelect: () => void; onUndo: () => void; onRedo: () => void;
+  onChange: (v: RichNode, typing: boolean) => void; onSelect: () => void; onUndo: () => void; onRedo: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null), editor = useRef<Editor | null>(null);
   const [e, setEditor] = useState<Editor>();
@@ -60,13 +28,14 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
   const [linkOpen, setLinkOpen] = useState(false), [url, setUrl] = useState(''), [error, setError] = useState('');
   const bubbleHost = useRef<HTMLDivElement>(null);
   const applyHistory = useRef(false);
+  const applyingFormat = useRef(false);
   const undo = () => { applyHistory.current = true; live.current.onUndo(); };
   const redo = () => { applyHistory.current = true; live.current.onRedo(); };
   useLayoutEffect(() => { live.current = { onChange, onSelect, onUndo, onRedo, readOnly }; });
   useEffect(() => {
     const instance = new Editor({
       element: host.current!, content: fieldValue(value, links), editable: !readOnly,
-      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, FontFamily, LineHeight, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
+      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: kind === 'body' ? {} : false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, ...textStyleMarks, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
       editorProps: {
         attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true' },
         handleKeyDown: (_view, event) => {
@@ -81,7 +50,12 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
       },
       onFocus: () => live.current.onSelect(),
       onCreate: ({ editor }) => setEditor(editor),
-      onUpdate: ({ editor }) => { if (!live.current.readOnly) live.current.onChange(sanitizeRichText(editor.getJSON() as RichNode)); },
+      onUpdate: ({ editor, transaction }) => {
+        if (live.current.readOnly) return;
+        const typing = !applyingFormat.current && !transaction.getMeta('paste') &&
+          transaction.steps.every(step => step.toJSON().stepType === 'replace');
+        live.current.onChange(sanitizeRichText(editor.getJSON() as RichNode), typing);
+      },
     });
     editor.current = instance;
     const position = () => {
@@ -122,18 +96,24 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
       instance.commands.setTextSelection({ from: Math.min(from, max), to: Math.min(to, max) });
     }
   }, [value, readOnly, links]);
-  const run = (command: (e: Editor) => void) => { const e = editor.current; if (e && !readOnly) { command(e); redraw(n => n + 1); } };
+  const run = (command: (e: Editor) => void) => {
+    const instance = editor.current;
+    if (!instance || readOnly) return;
+    applyingFormat.current = true;
+    try { command(instance); } finally { applyingFormat.current = false; }
+    redraw(n => n + 1);
+  };
   return <div className={`canvas-text canvas-${kind}${readOnly ? ' locked' : ''}`} data-field-label={label} onClick={event => { event.stopPropagation(); onSelect(); }}>
     <div ref={host} />
     {bubble && !readOnly && createPortal(<div ref={bubbleHost} className="canvas-bubble" role="toolbar" aria-label="Formatação da seleção" style={bubble} onMouseDown={event => { if ((event.target as HTMLElement).closest('button')) event.preventDefault(); }}>
       <button aria-label="Negrito" aria-pressed={e?.isActive('bold') ?? false} onClick={() => run(e => e.chain().focus().toggleBold().run())}><b>B</b></button>
       <button aria-label="Itálico" aria-pressed={e?.isActive('italic') ?? false} onClick={() => run(e => e.chain().focus().toggleItalic().run())}><i>I</i></button>
       <button aria-label="Sublinhado" aria-pressed={e?.isActive('underline') ?? false} onClick={() => run(e => e.chain().focus().toggleUnderline().run())}><u>U</u></button>
-      <select aria-label="Tamanho da fonte" title="Tamanho da fonte" value={clampFontSize(e?.getAttributes('fontSize').size) ?? ''} onChange={event => { const size = Number(event.target.value); run(e => size ? e.chain().focus().setMark('fontSize', { size }).run() : e.chain().focus().unsetMark('fontSize').run()); }}>
+      <select aria-label="Tamanho da fonte" title="Tamanho da fonte" value={fontSizeValue(e?.getAttributes('fontSize').size) ?? ''} onChange={event => { const size = Number(event.target.value); run(e => size ? e.chain().focus().setMark('fontSize', { size }).run() : e.chain().focus().unsetMark('fontSize').run()); }}>
         <option value="">Automático</option>{[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72].map(size => <option key={size} value={size}>{size} px</option>)}
       </select>
-      <select aria-label="Fonte" title="Fonte" value={fontFamily(e?.getAttributes('fontFamily').family) ?? ''} onChange={event => { const family = fontFamily(event.target.value); run(e => family ? e.chain().focus().setMark('fontFamily', { family }).run() : e.chain().focus().unsetMark('fontFamily').run()); }}>
-        <option value="">Fonte padrão</option>{Object.keys(fontFamilies).map(family => <option key={family} value={family}>{family}</option>)}
+      <select aria-label="Fonte" title="Fonte" value={fontFamilyValue(e?.getAttributes('fontFamily').family) ?? ''} onChange={event => { const family = fontFamilyValue(event.target.value); run(e => family ? e.chain().focus().setMark('fontFamily', { family }).run() : e.chain().focus().unsetMark('fontFamily').run()); }}>
+        <option value="">Fonte padrão</option>{Object.keys(emailFontFamilies).map(family => <option key={family} value={family}>{family}</option>)}
       </select>
       {links && <button aria-pressed={e?.isActive('link') ?? false} onClick={() => { setUrl(String(e?.getAttributes('link').href ?? '')); setLinkOpen(!linkOpen); }}>Link</button>}
       {kind === 'body' && <button aria-pressed={e?.isActive('bulletList') ?? false} onClick={() => run(e => e.chain().focus().toggleBulletList().run())}>Lista</button>}

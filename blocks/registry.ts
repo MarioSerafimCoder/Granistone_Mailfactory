@@ -3,6 +3,18 @@ import type { Section, SectionType } from '@/types/design';
 import { backgroundValid, colorValid, backgroundColors } from '@/lib/tokens/backgrounds';
 import { sectionRenderers } from './renderers';
 import { validRich, validRichFields } from '@/lib/rich-validation';
+export type CropDimensions = { width: number; height: number };
+export const legacyImageCrop = { heroImage: { width: 1200, height: 700 }, applicationImage: { width: 1200, height: 800 } };
+const blockImageCrops: Partial<Record<SectionType, CropDimensions>> = {
+  heroEditorial: legacyImageCrop.applicationImage,
+  heroProduct: legacyImageCrop.applicationImage,
+  banner: legacyImageCrop.applicationImage,
+  singleImage: legacyImageCrop.applicationImage,
+  product: { width: 800, height: 800 },
+  twoProducts: { width: 800, height: 800 },
+  gallery: { width: 700, height: 900 },
+  imagePair: { width: 700, height: 900 },
+};
 export interface BlockField { key: string; label: string; kind: 'text' | 'textarea' | 'image' | 'url' | 'alt'; required?: boolean; optional?: boolean }
 const title: BlockField = { key: 'title', label: 'Título do bloco', kind: 'text' };
 const text: BlockField = { key: 'text', label: 'Texto do bloco', kind: 'textarea' };
@@ -13,14 +25,14 @@ const link: BlockField = { key: 'link', label: 'Link do botão', kind: 'url' };
 const picture = [image, alt], copy = [title, text], button = [label, link];
 const second = (fields: BlockField[]) => fields.map(f => ({ ...f, key: f.key + '2', label: f.label + ' 2' }));
 const thirdPicture: BlockField[] = [{ ...image, key: 'image3', label: 'Imagem do bloco 3', optional: true }, { ...alt, key: 'alt3', label: 'Descrição da imagem 3', optional: true }];
-export interface BlockDefinition { name: string; icon: 'image' | 'text' | 'layout'; fields: BlockField[]; editor: 'fields'; render: typeof sectionRenderers[SectionType]; compatibleTemplates: 'all' | TemplateId[]; defaults: () => Section['content']; validate: (value: unknown) => boolean }
+export interface BlockDefinition { name: string; icon: 'image' | 'text' | 'layout'; fields: BlockField[]; crop: CropDimensions; editor: 'fields'; render: typeof sectionRenderers[SectionType]; compatibleTemplates: 'all' | TemplateId[]; defaults: () => Section['content']; validate: (value: unknown) => boolean }
 function define(type: SectionType, name: string, fields: BlockField[], icon: BlockDefinition['icon'] = 'layout'): BlockDefinition {
   const placeholders: Record<Language, Record<string, string>> = {
     pt: { title: 'Título do bloco', text: 'Texto do bloco', label: 'Texto do botão' },
     en: { title: 'Block title', text: 'Block text', label: 'Button text' },
     es: { title: 'Título del bloque', text: 'Texto del bloque', label: 'Texto del botón' },
   };
-  return { name, icon, fields, editor: 'fields', render: sectionRenderers[type], compatibleTemplates: 'all',
+  return { name, icon, fields, crop: blockImageCrops[type] ?? legacyImageCrop.heroImage, editor: 'fields', render: sectionRenderers[type], compatibleTemplates: 'all',
     defaults: () => Object.fromEntries((['pt', 'en', 'es'] as Language[]).map(lang => [lang, Object.fromEntries(fields.map(f => {
       if (f.kind !== 'text' && f.kind !== 'textarea') return [f.key, ''];
       const baseKey = f.key.replace(/2$/, '');
