@@ -23,6 +23,7 @@ import { ExportDialog } from './ExportDialog';
 import PublishDialog from './PublishDialog';
 import type { SaveState } from '@/lib/use-studio';
 import { renderEmail } from '@/export/render';
+import { recoverPreviewLogo } from '@/components/email/preview-logo';
 import TranslateDialog from './TranslateDialog';
 import SectionsEditor from './SectionsEditor';
 import BackgroundEditor, { ColorField } from './BackgroundEditor';
@@ -400,6 +401,7 @@ export default function CampaignEditor({
                 onLoad={(event) => {
                   const document = event.currentTarget.contentDocument;
                   if (!document) return;
+                  recoverPreviewLogo(document.querySelector<HTMLImageElement>('img.email-brand-logo'));
                   document.addEventListener('click', event => event.preventDefault());
                   setLoadedPreview(previewSource);
                 }}

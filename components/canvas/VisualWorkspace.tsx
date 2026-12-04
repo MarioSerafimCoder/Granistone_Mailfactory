@@ -10,6 +10,7 @@ import { contentChecks } from '@/export/preflight';
 import { prepareCampaignImages } from '@/lib/prepare-email';
 import { changeTemplate, languages } from '@/campaigns/model';
 import { GranistoneHeader, GranistoneFooter } from '@/components/email/brand';
+import { recoverPreviewLogo } from '@/components/email/preview-logo';
 import type { SaveState } from '@/lib/use-studio';
 import { SectionContent, TemplateContent, backgroundStyle, type CanvasSelection } from './CanvasContent';
 import ImagePicker from '../ImagePicker';
@@ -197,7 +198,9 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
       <div className="visual-stage" ref={stage} onClick={event => { if (!(event.target as HTMLElement).closest('[data-canvas-block],.canvas-text,.canvas-picture')) { setSelected(undefined); setInspectorTab('style'); } }}>
         <div className="canvas-envelope"><Field label="Assunto" disabled={readOnly} value={campaign.content[language].subject} onChange={event => onChange({ content: { ...campaign.content, [language]: { ...campaign.content[language], subject: event.target.value } } }, 'subject:' + language)} /><Field label="Preheader" disabled={readOnly} value={campaign.content[language].preheader} onChange={event => onChange({ content: { ...campaign.content, [language]: { ...campaign.content[language], preheader: event.target.value } } }, 'preheader:' + language)} /></div>
         <div className="visual-email" aria-label="Composição do e-mail" style={{ ...backgroundStyle(design.content), color: design.textColor, '--button-radius': `${Math.max(0, Math.min(100, Number(brand.buttonRadius) || 0))}px` } as React.CSSProperties}>
-          <table className="canvas-brand" role="presentation" aria-label="Cabeçalho fixo" onClick={event => event.preventDefault()}><tbody dangerouslySetInnerHTML={{ __html: GranistoneHeader(brand) }} /></table>
+          <table className="canvas-brand" role="presentation" aria-label="Cabeçalho fixo" onErrorCapture={event => {
+            if (event.target instanceof HTMLImageElement) recoverPreviewLogo(event.target);
+          }}><tbody dangerouslySetInnerHTML={{ __html: GranistoneHeader(brand) }} /></table>
           <TemplateContent campaign={campaign} language={language} readOnly={readOnly} onChange={onChange} onSelect={select} onUndo={onUndo} onRedo={onRedo}>
           {original => <>{addAt(0)}{rows.map(({ id, section: s }, index) => {
             if (!s) {

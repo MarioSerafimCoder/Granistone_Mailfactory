@@ -8,7 +8,7 @@ export function assetUrl(brand: BrandSettings, file: string) {
     : `/brand/${file}`;
 }
 export function GranistoneHeader(brand: BrandSettings) {
-  return `<tr><td align="center" style="padding:38px ${t.sectionPaddingDesktop}px 34px"><img src="${e(safeUrl(brand.logoUrl || assetUrl(brand, 'granistone-logo.png'), true))}" alt="${e(brand.brandName)}" width="${t.logoWidth}" style="display:block;width:${t.logoWidth}px;max-width:100%;height:auto;border:0"/><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="22" style="height:22px;line-height:22px">&#8202;</td></tr><tr><td height="1" bgcolor="${t.border}" style="height:1px;line-height:1px;font-size:1px">&#8202;</td></tr></table></td></tr>`;
+  return `<tr><td align="center" style="padding:38px ${t.sectionPaddingDesktop}px 34px"><img class="email-brand-logo" src="${e(safeUrl(brand.logoUrl || assetUrl(brand, 'granistone-logo.png'), true))}" alt="${e(brand.brandName)}" width="${t.logoWidth}" style="display:block;width:${t.logoWidth}px;max-width:100%;height:auto;border:0"/><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="22" style="height:22px;line-height:22px">&#8202;</td></tr><tr><td height="1" bgcolor="${t.border}" style="height:1px;line-height:1px;font-size:1px">&#8202;</td></tr></table></td></tr>`;
 }
 export function GranistoneFooter(brand: BrandSettings, lang: Language) {
   const en = lang === 'en';
