@@ -79,6 +79,17 @@ test('expired lease is fenced from saving, renewing and releasing a replacement 
     assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { campaign: c.campaign, revision: 1, requestId: crypto.randomUUID() }, f.owner, f.headers(next))).status, 200);
   } finally { f.close(); }
 });
+test('reopening in the same tab replaces its own lease and fences a delayed release', async () => {
+  const f = setup(); try {
+    const c = await f.campaign(), identity = f.identity();
+    const first = await f.acquire('campaign', c.campaign.id, f.owner, identity);
+    const resumed = await f.acquire('campaign', c.campaign.id, f.owner, identity);
+    assert.ok(resumed.generation > first.generation);
+    assert.equal((await f.request('/api/workspace/edit-locks/release', 'POST', first)).status, 423);
+    assert.equal((await f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...f.identity() })).status, 423);
+    assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { campaign: c.campaign, revision: 1, requestId: crypto.randomUUID() }, f.owner, f.headers(resumed))).status, 200);
+  } finally { f.close(); }
+});
 test('permission is rechecked atomically after a session was authorized; revoked drafts cannot overwrite', async () => {
   const f = setup(); try {
     const member = await f.add('editor-b@example.com'), c = await f.campaign();

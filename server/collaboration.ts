@@ -145,8 +145,8 @@ export class CollaborationRepository {
     const now = seconds();
     if (action === 'acquire') {
       const token = crypto.randomUUID();
-      await this.env.DB.prepare('INSERT INTO workspace_edit_locks(resource_type,resource_id,user_id,email,session_id,tab_id,token,generation,expires_at) VALUES(?,?,?,?,?,?,?,1,?) ON CONFLICT(resource_type,resource_id) DO UPDATE SET user_id=excluded.user_id,email=excluded.email,session_id=excluded.session_id,tab_id=excluded.tab_id,token=excluded.token,generation=workspace_edit_locks.generation+1,expires_at=excluded.expires_at WHERE workspace_edit_locks.expires_at<=?')
-        .bind(type, id, this.actor.id, this.actor.email, sessionId, tabId, token, now + 90, now).run();
+      await this.env.DB.prepare('INSERT INTO workspace_edit_locks(resource_type,resource_id,user_id,email,session_id,tab_id,token,generation,expires_at) VALUES(?,?,?,?,?,?,?,1,?) ON CONFLICT(resource_type,resource_id) DO UPDATE SET user_id=excluded.user_id,email=excluded.email,session_id=excluded.session_id,tab_id=excluded.tab_id,token=excluded.token,generation=workspace_edit_locks.generation+1,expires_at=excluded.expires_at WHERE workspace_edit_locks.expires_at<=? OR (workspace_edit_locks.user_id=? AND workspace_edit_locks.session_id=? AND workspace_edit_locks.tab_id=?)')
+        .bind(type, id, this.actor.id, this.actor.email, sessionId, tabId, token, now + 90, now, this.actor.id, sessionId, tabId).run();
       const row = await this.env.DB.prepare('SELECT * FROM workspace_edit_locks WHERE resource_type=? AND resource_id=?').bind(type, id).first<{ token: string; generation: number; expires_at: number; email: string }>();
       if (row?.token !== token) throw new HttpError(423, `${row?.email || 'Outra pessoa'} está editando este recurso. Continue em visualização.`);
       return { resourceType: type, resourceId: id, token, generation: row.generation, expiresAt: row.expires_at, sessionId, tabId };
