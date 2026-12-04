@@ -53,17 +53,19 @@ test('last administrator cannot be disabled, demoted or removed, including concu
 test('a single lease wins acquisition, second tab cannot save, different resources remain independent', async () => {
   const f = setup(); try {
     const c = await f.campaign(), d = await f.campaign();
+    await f.add('other-editor@example.com');
     const first = f.identity(), second = f.identity();
-    const result = await Promise.all([f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...first }), f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...second })]);
+    const result = await Promise.all([f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...first }), f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...second }, 'other-editor@example.com')]);
     assert.deepEqual(result.map(r => r.status).sort(), [200, 423]);
     const winner = await result.find(r => r.ok)!.json() as EditLock;
+    const winnerEmail = result[0].ok ? f.owner : 'other-editor@example.com';
     await f.acquire('campaign', d.campaign.id);
     const input = { campaign: { ...c.campaign, title: 'Salvo' }, revision: c.revision, requestId: crypto.randomUUID() };
     assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', input)).status, 423);
     assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', input, f.owner, { ...f.headers(winner), 'X-Workspace-Tab': second.tabId === winner.tabId ? first.tabId : second.tabId })).status, 423);
-    const saved = await f.json(`/api/campaigns/${c.campaign.id}`, 'PUT', input, f.owner, f.headers(winner));
+    const saved = await f.json(`/api/campaigns/${c.campaign.id}`, 'PUT', input, winnerEmail, f.headers(winner));
     assert.equal(saved.revision, 2);
-    assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { ...input, requestId: crypto.randomUUID() }, f.owner, f.headers(winner))).status, 409);
+    assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { ...input, requestId: crypto.randomUUID() }, winnerEmail, f.headers(winner))).status, 409);
     assert.equal(f.db.prepare('SELECT count(*) AS n FROM workspace_write_checks').get()!.n, 0);
   } finally { f.close(); }
 });
@@ -79,14 +81,16 @@ test('expired lease is fenced from saving, renewing and releasing a replacement 
     assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { campaign: c.campaign, revision: 1, requestId: crypto.randomUUID() }, f.owner, f.headers(next))).status, 200);
   } finally { f.close(); }
 });
-test('reopening in the same tab replaces its own lease and fences a delayed release', async () => {
+test('returning with a new session replaces the same account lease and fences a delayed release', async () => {
   const f = setup(); try {
-    const c = await f.campaign(), identity = f.identity();
-    const first = await f.acquire('campaign', c.campaign.id, f.owner, identity);
-    const resumed = await f.acquire('campaign', c.campaign.id, f.owner, identity);
+    const c = await f.campaign();
+    await f.add('other-editor@example.com');
+    const first = await f.acquire('campaign', c.campaign.id);
+    const resumed = await f.acquire('campaign', c.campaign.id);
     assert.ok(resumed.generation > first.generation);
+    assert.notEqual(resumed.sessionId, first.sessionId);
     assert.equal((await f.request('/api/workspace/edit-locks/release', 'POST', first)).status, 423);
-    assert.equal((await f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...f.identity() })).status, 423);
+    assert.equal((await f.request('/api/workspace/edit-locks/acquire', 'POST', { resourceType: 'campaign', resourceId: c.campaign.id, ...f.identity() }, 'other-editor@example.com')).status, 423);
     assert.equal((await f.request(`/api/campaigns/${c.campaign.id}`, 'PUT', { campaign: c.campaign, revision: 1, requestId: crypto.randomUUID() }, f.owner, f.headers(resumed))).status, 200);
   } finally { f.close(); }
 });
