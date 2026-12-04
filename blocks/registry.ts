@@ -34,6 +34,9 @@ function define(type: SectionType, name: string, fields: BlockField[], icon: Blo
   };
 }
 export const blockRegistry: Record<SectionType, BlockDefinition> = {
+  headerText: define('headerText', 'Header', [title], 'text'),
+  bodyText: define('bodyText', 'Corpo', [text], 'text'),
+  shortText: define('shortText', 'Frase curta', [text], 'text'),
   heroEditorial: define('heroEditorial', 'Hero editorial', [...picture, ...copy], 'image'),
   heroProduct: define('heroProduct', 'Hero de produto', [...picture, ...copy, ...button], 'image'),
   imageText: define('imageText', 'Imagem + texto', [...picture, ...copy, ...button]),

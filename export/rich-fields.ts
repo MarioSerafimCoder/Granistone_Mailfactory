@@ -1,6 +1,6 @@
 import type { RichNode } from '@/types/campaign';
 import { plainText } from '@/campaigns/model';
-import { escapeHtml as e, sanitizeRichText } from '@/lib/safety';
+import { escapeHtml as e, sanitizeRichText, emailFontFamilies } from '@/lib/safety';
 
 // Only explicitly registered display text is substituted, never URLs or attributes.
 // Untouched documents produce byte-for-byte identical display markup.
@@ -28,6 +28,7 @@ export function renderInlineDocument(value: RichNode, links = true): string {
     if (node.type === 'text') return (node.marks ?? []).reduce((html, mark) => {
       if (mark.type === 'link' && links) return `<a href="${e(mark.attrs?.href)}" target="_blank">${html}</a>`;
       if (mark.type === 'fontSize') return `<span style="font-size:${Number(mark.attrs?.size)}px">${html}</span>`;
+      if (mark.type === 'fontFamily') return `<span style="font-family:${emailFontFamilies[String(mark.attrs?.family)]}">${html}</span>`;
       const tag = { bold: 'strong', italic: 'em', underline: 'u' }[mark.type];
       return tag ? `<${tag}>${html}</${tag}>` : html;
     }, e(node.text));

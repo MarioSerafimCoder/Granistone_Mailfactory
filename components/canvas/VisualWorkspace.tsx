@@ -24,7 +24,7 @@ import { compositionRows, placeSection, removeTemplateRow, usesTemplateLayout } 
 import { Field, Modal } from '../ui';
 
 const blockGroups: { title: string; types: SectionType[] }[] = [
-  { title: 'Básicos', types: ['centeredText', 'cta', 'button'] },
+  { title: 'Básicos', types: ['headerText', 'bodyText', 'shortText', 'centeredText', 'cta', 'button'] },
   { title: 'Imagens', types: ['singleImage', 'imagePair', 'gallery', 'heroEditorial', 'imageText', 'textImage', 'banner'] },
   { title: 'Produtos', types: ['heroProduct', 'product', 'twoProducts', 'specifications', 'applications'] },
   { title: 'Editorial', types: ['quote'] },

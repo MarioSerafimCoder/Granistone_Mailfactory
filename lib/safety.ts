@@ -38,11 +38,13 @@ const nodeTypes = new Set([
   'blockquote',
 ]);
 const fontSizeValue = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
+export const emailFontFamilies: Record<string, string> = { Arial: 'Arial, Helvetica, sans-serif', Georgia: 'Georgia, Times New Roman, serif', Verdana: 'Verdana, Geneva, sans-serif', Tahoma: 'Tahoma, Geneva, sans-serif', 'Times New Roman': 'Times New Roman, Times, serif' };
+const fontFamilyValue = (value: unknown) => typeof value === 'string' && Object.hasOwn(emailFontFamilies, value) ? value : undefined;
 export function hasRestrictedFormatting(node: RichNode): boolean {
   return (
     !nodeTypes.has(node.type) ||
     (node.type === 'paragraph' && node.attrs?.textAlign !== undefined && !['left', 'center', 'right', null].includes(node.attrs.textAlign as string)) ||
-    !!node.marks?.some((m) => !['bold', 'italic', 'underline', 'link', 'fontSize'].includes(m.type) || m.type === 'fontSize' && fontSizeValue(m.attrs?.size) === undefined) ||
+    !!node.marks?.some((m) => !['bold', 'italic', 'underline', 'link', 'fontSize', 'fontFamily'].includes(m.type) || m.type === 'fontSize' && fontSizeValue(m.attrs?.size) === undefined || m.type === 'fontFamily' && fontFamilyValue(m.attrs?.family) === undefined) ||
     !!node.content?.some(hasRestrictedFormatting)
   );
 }
@@ -58,7 +60,7 @@ export function sanitizeRichText(node: RichNode, depth = 0): RichNode {
     ...(node.marks
       ? {
           marks: node.marks
-            .filter((m) => ['bold', 'italic', 'underline', 'link'].includes(m.type) || m.type === 'fontSize' && fontSizeValue(m.attrs?.size) !== undefined)
+            .filter((m) => ['bold', 'italic', 'underline', 'link'].includes(m.type) || m.type === 'fontSize' && fontSizeValue(m.attrs?.size) !== undefined || m.type === 'fontFamily' && fontFamilyValue(m.attrs?.family) !== undefined)
             .flatMap((m) =>
               m.type === 'link'
                 ? safeUrl(String(m.attrs?.href ?? ''))
@@ -69,7 +71,7 @@ export function sanitizeRichText(node: RichNode, depth = 0): RichNode {
                       },
                     ]
                   : []
-                  : m.type === 'fontSize' ? [{ type: 'fontSize', attrs: { size: fontSizeValue(m.attrs?.size)! } }] : [{ type: m.type }],
+                  : m.type === 'fontSize' ? [{ type: 'fontSize', attrs: { size: fontSizeValue(m.attrs?.size)! } }] : m.type === 'fontFamily' ? [{ type: 'fontFamily', attrs: { family: fontFamilyValue(m.attrs?.family)! } }] : [{ type: m.type }],
             ),
         }
       : {}),

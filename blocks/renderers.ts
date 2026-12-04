@@ -30,6 +30,9 @@ const imageGallery = (c: Record<string, string>, s: Section, editor = false) => 
 const copy: Renderer = (c, _s, richBody) => title(c.title) + (richBody ?? text(c.text));
 const product: Renderer = (c, s, richBody, editor) => image(c.image, c.alt, s.settings.alignment, editor) + copy(c, s, richBody) + link(c.label, c.link, s.settings.textColor, s.settings.alignment);
 export const sectionRenderers: Record<SectionType, Renderer> = {
+  headerText: c => title(c.title),
+  bodyText: (c, _s, richBody) => richBody ?? text(c.text),
+  shortText: (c, _s, richBody) => richBody ?? text(c.text),
   heroEditorial: (c, s, richBody, editor) => image(c.image, c.alt, s.settings.alignment, editor) + copy(c, s, richBody),
   heroProduct: product,
   imageText: (c, s, richBody, editor) => columns(image(c.image, c.alt, s.settings.alignment, editor), copy(c, s, richBody) + link(c.label, c.link, s.settings.textColor, s.settings.alignment), s.settings.alignment),

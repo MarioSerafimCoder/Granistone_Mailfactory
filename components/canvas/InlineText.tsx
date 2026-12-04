@@ -10,6 +10,17 @@ import type { RichNode } from '@/types/campaign';
 import { safeUrl, sanitizeRichText } from '@/lib/safety';
 
 const clampFontSize = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
+const fontFamilies = { Arial: 'Arial, Helvetica, sans-serif', Georgia: 'Georgia, Times New Roman, serif', Verdana: 'Verdana, Geneva, sans-serif', Tahoma: 'Tahoma, Geneva, sans-serif', 'Times New Roman': 'Times New Roman, Times, serif' } as const;
+const fontFamily = (value: unknown) => typeof value === 'string' && Object.hasOwn(fontFamilies, value) ? value as keyof typeof fontFamilies : undefined;
+const FontFamily = Mark.create({
+  name: 'fontFamily',
+  addAttributes() { return { family: { default: null, parseHTML: (element: HTMLElement) => fontFamily(element.getAttribute('data-font-family')), renderHTML: (attributes: { family?: unknown }) => {
+    const family = fontFamily(attributes.family);
+    return family ? { 'data-font-family': family, style: `font-family:${fontFamilies[family]}` } : {};
+  } } }; },
+  parseHTML() { return [{ tag: 'span[data-font-family]' }]; },
+  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
+});
 const FontSize = Mark.create({
   name: 'fontSize',
   addAttributes() {
@@ -46,7 +57,7 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
   useEffect(() => {
     const instance = new Editor({
       element: host.current!, content: fieldValue(value, links), editable: !readOnly,
-      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
+      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, FontFamily, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
       editorProps: {
         attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true' },
         handleKeyDown: (_view, event) => {
@@ -111,6 +122,9 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
       <button aria-label="Sublinhado" aria-pressed={e?.isActive('underline') ?? false} onClick={() => run(e => e.chain().focus().toggleUnderline().run())}><u>U</u></button>
       <select aria-label="Tamanho da fonte" title="Tamanho da fonte" value={clampFontSize(e?.getAttributes('fontSize').size) ?? ''} onChange={event => { const size = Number(event.target.value); run(e => size ? e.chain().focus().setMark('fontSize', { size }).run() : e.chain().focus().unsetMark('fontSize').run()); }}>
         <option value="">Automático</option>{[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72].map(size => <option key={size} value={size}>{size} px</option>)}
+      </select>
+      <select aria-label="Fonte" title="Fonte" value={fontFamily(e?.getAttributes('fontFamily').family) ?? ''} onChange={event => { const family = fontFamily(event.target.value); run(e => family ? e.chain().focus().setMark('fontFamily', { family }).run() : e.chain().focus().unsetMark('fontFamily').run()); }}>
+        <option value="">Fonte padrão</option>{Object.keys(fontFamilies).map(family => <option key={family} value={family}>{family}</option>)}
       </select>
       {links && <button aria-pressed={e?.isActive('link') ?? false} onClick={() => { setUrl(String(e?.getAttributes('link').href ?? '')); setLinkOpen(!linkOpen); }}>Link</button>}
       {kind === 'body' && <button aria-pressed={e?.isActive('bulletList') ?? false} onClick={() => run(e => e.chain().focus().toggleBulletList().run())}>Lista</button>}

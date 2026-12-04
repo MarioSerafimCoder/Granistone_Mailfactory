@@ -34,7 +34,7 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
     // Legacy richBody remains authoritative for converted editorial paragraphs.
     const rich = key === 'text' ? section.richBody?.[language] ?? section.richFields?.[language]?.[key] : section.richFields?.[language]?.[key];
     const value = key === 'text' && section.richBody?.[language] ? rich! : fieldDocument(c[key] ?? '', rich);
-    const supportsBody = key === 'text' && ['centeredText', 'heroEditorial', 'heroProduct', 'imageText', 'textImage', 'product', 'cta', 'complementaryFooter'].includes(section.type);
+    const supportsBody = key === 'text' && ['bodyText', 'shortText', 'centeredText', 'heroEditorial', 'heroProduct', 'imageText', 'textImage', 'product', 'cta', 'complementaryFooter'].includes(section.type);
     return <InlineText key={key + language} label={label} kind={supportsBody ? 'body' : kind} value={value} readOnly={readOnly}
       onSelect={() => onSelect({ id: section.id, field: key, kind: 'text' })} onUndo={onUndo} onRedo={onRedo}
       onChange={value => { const next = updateSectionText(section, language, key, value); if (supportsBody) next.richBody = { ...next.richBody, [language]: value }; onChange(next, `${section.id}:${language}:${key}`); }} />;
@@ -45,6 +45,8 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
   const columns = (a: ReactNode, b: ReactNode) => <div className="canvas-columns"><div>{a}</div><div>{b}</div></div>;
   let content: ReactNode;
   switch (section.type) {
+    case 'headerText': content = text('title', 'title'); break;
+    case 'bodyText': case 'shortText': content = text('text'); break;
     case 'heroEditorial': content = <>{image()}{copy()}</>; break;
     case 'heroProduct': case 'product': content = <>{image()}{copy()}{button()}</>; break;
     case 'imageText': content = columns(image(), <>{copy()}{button()}</>); break;
