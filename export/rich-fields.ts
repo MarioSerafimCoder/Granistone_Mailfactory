@@ -27,6 +27,7 @@ export function renderInlineDocument(value: RichNode, links = true): string {
     if (node.type === 'hardBreak') return '<br/>';
     if (node.type === 'text') return (node.marks ?? []).reduce((html, mark) => {
       if (mark.type === 'link' && links) return `<a href="${e(mark.attrs?.href)}" target="_blank">${html}</a>`;
+      if (mark.type === 'fontSize') return `<span style="font-size:${Number(mark.attrs?.size)}px">${html}</span>`;
       const tag = { bold: 'strong', italic: 'em', underline: 'u' }[mark.type];
       return tag ? `<${tag}>${html}</${tag}>` : html;
     }, e(node.text));

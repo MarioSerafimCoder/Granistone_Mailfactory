@@ -29,8 +29,8 @@ export function prepareCampaignImages(source: Campaign, origin = ''): Campaign {
       const values = section.content[lang];
       for (const field of blockRegistry[section.type].fields.filter(f => f.kind === 'image')) {
         values[field.key] = hostedResourceUrl(values[field.key] || '', origin);
-        const second = field.key === 'image2', alt = second ? 'alt2' : 'alt';
-        if (values[field.key] && !values[alt]?.trim()) values[alt] = `${labels[lang][2]} · ${values[second ? 'title2' : 'title'] || content.materialName || content.headline || campaign.title}`.slice(0, 500);
+        const suffix = field.key.slice('image'.length), alt = suffix ? `alt${suffix}` : 'alt';
+        if (values[field.key] && !values[alt]?.trim()) values[alt] = `${labels[lang][2]} · ${values[suffix ? `title${suffix}` : 'title'] || content.materialName || content.headline || campaign.title}`.slice(0, 500);
       }
     }
   }

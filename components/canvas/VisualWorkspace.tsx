@@ -25,7 +25,7 @@ import { Field, Modal } from '../ui';
 
 const blockGroups: { title: string; types: SectionType[] }[] = [
   { title: 'Básicos', types: ['centeredText', 'cta', 'button'] },
-  { title: 'Imagens', types: ['heroEditorial', 'imageText', 'textImage', 'gallery', 'banner'] },
+  { title: 'Imagens', types: ['singleImage', 'imagePair', 'gallery', 'heroEditorial', 'imageText', 'textImage', 'banner'] },
   { title: 'Produtos', types: ['heroProduct', 'product', 'twoProducts', 'specifications', 'applications'] },
   { title: 'Editorial', types: ['quote'] },
   { title: 'Estrutura', types: ['divider', 'spacer'] },
@@ -137,9 +137,9 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
   const addAt = (index: number) => <button className="canvas-insert" disabled={readOnly || sectionCount >= 40} aria-label={`Inserir bloco na posição ${index + 1}`} onClick={() => { setInsertion(index); setLibraryTab('blocks'); setLibrary(true); }}><Plus size={13} /></button>;
   const closeLibrary = () => { setLibrary(false); setInsertion(undefined); };
   const imageKey = selected?.kind === 'image' ? selected.field : undefined;
-  const imageAlt = imageKey === 'image2' ? 'alt2' : imageKey === 'applicationImage' ? 'applicationAlt' : imageKey === 'heroImage' ? 'heroAlt' : 'alt';
+  const imageAlt = imageKey === 'image2' ? 'alt2' : imageKey === 'image3' ? 'alt3' : imageKey === 'applicationImage' ? 'applicationAlt' : imageKey === 'heroImage' ? 'heroAlt' : 'alt';
   const imageContent = section?.content[language] ?? campaign.content[language] as unknown as Record<string, string>;
-  const imageSize = section ? ['heroEditorial', 'heroProduct', 'banner'].includes(section.type) ? '1200 × 800 px' : ['product', 'twoProducts'].includes(section.type) ? '800 × 800 px' : section.type === 'gallery' ? '700 × 900 px' : '1200 × 700 px' : imageKey === 'heroImage' ? '1200 × 700 px' : '1200 × 800 px';
+  const imageSize = section ? ['heroEditorial', 'heroProduct', 'banner', 'singleImage'].includes(section.type) ? '1200 × 800 px' : ['product', 'twoProducts'].includes(section.type) ? '800 × 800 px' : ['gallery', 'imagePair'].includes(section.type) ? '700 × 900 px' : '1200 × 700 px' : imageKey === 'heroImage' ? '1200 × 700 px' : '1200 × 800 px';
   const imageChange = (value: string, alt?: string) => {
     if (!imageKey || readOnly) return;
     if (section) {

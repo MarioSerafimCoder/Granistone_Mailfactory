@@ -97,6 +97,9 @@
 .canvas-block-mini[class*="hero"] i:first-child, .mini-banner i:first-child, .mini-gallery i:first-child { height: 11px; background: #b8b3aa; }
 .mini-imageText, .mini-textImage, .mini-twoProducts, .mini-product { flex-direction: row; align-items: stretch; }
 .mini-imageText i:first-child, .mini-textImage i:nth-child(2), .mini-twoProducts i:first-child, .mini-twoProducts i:nth-child(2), .mini-product i:first-child { width: 45%; height: auto; background: #b8b3aa; }
+.mini-singleImage i:first-child { width: 100%; height: 19px; background: #b8b3aa; }
+.mini-imagePair, .mini-gallery { flex-direction: row; align-items: stretch; gap: 2px; }
+.mini-imagePair i, .mini-gallery i { width: 33%; height: 22px; background: #b8b3aa; }
 .mini-divider i:first-child { height: 1px; }
 .mini-spacer { opacity: .65; }
 .mini-button { align-items: center; }
@@ -163,6 +166,9 @@
 .canvas-material-heading > .canvas-title { font-size: 22px; margin-bottom: 16px; }
 .template-notice .canvas-legacy-heading > .canvas-title, .template-product-commercial .canvas-legacy-heading > .canvas-title { font-size: 30px; }
 .canvas-columns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 24px; }
+.canvas-gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.canvas-gallery .canvas-picture { margin: 0; }
+.canvas-gallery .canvas-photo-empty { min-height: 90px; }
 .canvas-picture { display: block; width: 100%; padding: 0; margin: 0 0 16px; position: relative; border: 0; color: inherit; text-align: center; }
 .canvas-picture img { display: block; width: 100%; height: auto; }
 .canvas-section-content .canvas-picture { text-align: inherit; }
@@ -191,6 +197,7 @@
 .canvas-type-applications .canvas-text:not(.canvas-title) .tiptap p:before { content: '• '; }
 .canvas-bubble { position: fixed; z-index: 110; display: flex; flex-wrap: wrap; max-width: 480px; align-items: center; padding: 4px; background: #fff; color: #222; border: 1px solid #d2c9c4; box-shadow: 0 4px 20px #0003; border-radius: 6px; font: 12px Arial,sans-serif; }
 .canvas-bubble > button { min-width: 32px; height: 30px; padding: 5px 8px; }
+.canvas-bubble > select { max-width: 92px; height: 30px; padding: 4px 5px; border: 1px solid #d2c9c4; border-radius: 4px; background: #fff; color: #222; font: 11px Arial,sans-serif; }
 .canvas-bubble button[aria-pressed=true] { color: #a8202b; background: #f1dedb; }
 .canvas-bubble form { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; padding: 8px; }
 .canvas-bubble form input { color: #222; background: white; border: 1px solid #bbb; padding: 6px; }

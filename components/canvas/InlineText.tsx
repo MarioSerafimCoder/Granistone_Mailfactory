@@ -1,13 +1,26 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Editor } from '@tiptap/core';
+import { Editor, Mark, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import type { RichNode } from '@/types/campaign';
 import { safeUrl, sanitizeRichText } from '@/lib/safety';
+
+const clampFontSize = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 8 && value <= 72 ? value : undefined;
+const FontSize = Mark.create({
+  name: 'fontSize',
+  addAttributes() {
+    return { size: { default: null, parseHTML: (element: HTMLElement) => clampFontSize(Number.parseInt(element.style.fontSize, 10)), renderHTML: (attributes: { size?: unknown }) => {
+      const size = clampFontSize(attributes.size);
+      return size ? { style: `font-size:${size}px` } : {};
+    } } };
+  },
+  parseHTML() { return [{ tag: 'span[style*="font-size"]' }]; },
+  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
+});
 
 function fieldValue(value: RichNode, links: boolean): RichNode {
   const clean = sanitizeRichText(value);
@@ -33,7 +46,7 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
   useEffect(() => {
     const instance = new Editor({
       element: host.current!, content: fieldValue(value, links), editable: !readOnly,
-      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
+      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
       editorProps: {
         attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true' },
         handleKeyDown: (_view, event) => {
@@ -96,6 +109,9 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
       <button aria-label="Negrito" aria-pressed={e?.isActive('bold') ?? false} onClick={() => run(e => e.chain().focus().toggleBold().run())}><b>B</b></button>
       <button aria-label="Itálico" aria-pressed={e?.isActive('italic') ?? false} onClick={() => run(e => e.chain().focus().toggleItalic().run())}><i>I</i></button>
       <button aria-label="Sublinhado" aria-pressed={e?.isActive('underline') ?? false} onClick={() => run(e => e.chain().focus().toggleUnderline().run())}><u>U</u></button>
+      <select aria-label="Tamanho da fonte" title="Tamanho da fonte" value={clampFontSize(e?.getAttributes('fontSize').size) ?? ''} onChange={event => { const size = Number(event.target.value); run(e => size ? e.chain().focus().setMark('fontSize', { size }).run() : e.chain().focus().unsetMark('fontSize').run()); }}>
+        <option value="">Automático</option>{[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72].map(size => <option key={size} value={size}>{size} px</option>)}
+      </select>
       {links && <button aria-pressed={e?.isActive('link') ?? false} onClick={() => { setUrl(String(e?.getAttributes('link').href ?? '')); setLinkOpen(!linkOpen); }}>Link</button>}
       {kind === 'body' && <button aria-pressed={e?.isActive('bulletList') ?? false} onClick={() => run(e => e.chain().focus().toggleBulletList().run())}>Lista</button>}
       {(['left', 'center', 'right'] as const).map((align, i) => <button key={align} aria-label={['Alinhar texto à esquerda', 'Centralizar texto', 'Alinhar texto à direita'][i]} aria-pressed={e?.isActive({ textAlign: align }) ?? false} onClick={() => run(e => e.chain().focus().setTextAlign(align).run())}>{['←', '↔', '→'][i]}</button>)}

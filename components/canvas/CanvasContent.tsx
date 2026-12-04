@@ -39,7 +39,7 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
       onSelect={() => onSelect({ id: section.id, field: key, kind: 'text' })} onUndo={onUndo} onRedo={onRedo}
       onChange={value => { const next = updateSectionText(section, language, key, value); if (supportsBody) next.richBody = { ...next.richBody, [language]: value }; onChange(next, `${section.id}:${language}:${key}`); }} />;
   };
-  const image = (suffix = '') => <Picture src={c['image' + suffix] || ''} alt={c['alt' + suffix] || ''} label={suffix ? 'Imagem do bloco 2' : 'Imagem do bloco'} readOnly={readOnly} onClick={() => onSelect({ id: section.id, field: 'image' + suffix, kind: 'image' })} />;
+  const image = (suffix = '') => <Picture src={c['image' + suffix] || ''} alt={c['alt' + suffix] || ''} label={suffix ? `Imagem do bloco ${suffix}` : 'Imagem do bloco'} readOnly={readOnly} onClick={() => onSelect({ id: section.id, field: 'image' + suffix, kind: 'image' })} />;
   const copy = (suffix = '') => <>{text('title' + suffix, 'title')}{text('text' + suffix)}</>;
   const button = (suffix = '') => <div className={`canvas-cta${section.type === 'button' ? ' filled' : ''}`} style={{ textAlign: section.settings.alignment, ...(section.settings.buttonRadius !== undefined ? { '--button-radius': `${section.settings.buttonRadius}px` } : {}) } as CSSProperties}>{text('label' + suffix, 'button')}</div>;
   const columns = (a: ReactNode, b: ReactNode) => <div className="canvas-columns"><div>{a}</div><div>{b}</div></div>;
@@ -50,7 +50,9 @@ export function SectionContent({ section, language, readOnly, onChange, onSelect
     case 'imageText': content = columns(image(), <>{copy()}{button()}</>); break;
     case 'textImage': content = columns(<>{copy()}{button()}</>, image()); break;
     case 'twoProducts': content = columns(<>{image()}{copy()}{button()}</>, <>{image('2')}{copy('2')}{button('2')}</>); break;
-    case 'gallery': content = <>{columns(image(), image('2'))}{text('text')}</>; break;
+    case 'singleImage': content = image(); break;
+    case 'imagePair': content = columns(image(), image('2')); break;
+    case 'gallery': content = <><div className="canvas-gallery">{image()}{image('2')}{image('3')}</div>{text('text')}</>; break;
     case 'banner': content = <>{image()}{button()}</>; break;
     case 'cta': content = <>{copy()}{button()}</>; break;
     case 'button': content = button(); break;

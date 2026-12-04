@@ -26,6 +26,7 @@ const buttonLink = (label = '', url = '', align: ContentAlignment = 'left') => {
     : '';
 };
 const columns = (a: string, b: string, align: ContentAlignment) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="stack-col" width="48%" align="${align}" valign="top">${a}</td><td class="stack-gap" width="24">&nbsp;</td><td class="stack-col" width="48%" align="${align}" valign="top">${b}</td></tr></table>`;
+const imageGallery = (c: Record<string, string>, s: Section, editor = false) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${([['image', 'alt'], ['image2', 'alt2'], ['image3', 'alt3']] as const).map(([src, alt]) => `<td class="stack-col" width="32%" align="${s.settings.alignment}" valign="top">${image(c[src], c[alt], s.settings.alignment, editor)}</td>${src !== 'image3' ? '<td width="2%">&nbsp;</td>' : ''}`).join('')}</tr></table>`;
 const copy: Renderer = (c, _s, richBody) => title(c.title) + (richBody ?? text(c.text));
 const product: Renderer = (c, s, richBody, editor) => image(c.image, c.alt, s.settings.alignment, editor) + copy(c, s, richBody) + link(c.label, c.link, s.settings.textColor, s.settings.alignment);
 export const sectionRenderers: Record<SectionType, Renderer> = {
@@ -35,7 +36,9 @@ export const sectionRenderers: Record<SectionType, Renderer> = {
   textImage: (c, s, richBody, editor) => columns(copy(c, s, richBody) + link(c.label, c.link, s.settings.textColor, s.settings.alignment), image(c.image, c.alt, s.settings.alignment, editor), s.settings.alignment),
   centeredText: copy, product,
   twoProducts: (c, s, _richBody, editor) => columns(product(c, s, undefined, editor), product({ image: c.image2, alt: c.alt2, title: c.title2, text: c.text2, label: c.label2, link: c.link2 }, s, undefined, editor), s.settings.alignment),
-  gallery: (c, s, _richBody, editor) => columns(image(c.image, c.alt, s.settings.alignment, editor), image(c.image2, c.alt2, s.settings.alignment, editor), s.settings.alignment) + text(c.text),
+  singleImage: (c, s, _richBody, editor) => image(c.image, c.alt, s.settings.alignment, editor),
+  imagePair: (c, s, _richBody, editor) => columns(image(c.image, c.alt, s.settings.alignment, editor), image(c.image2, c.alt2, s.settings.alignment, editor), s.settings.alignment),
+  gallery: (c, s, _richBody, editor) => imageGallery(c, s, editor) + text(c.text),
   specifications: (c, s) => title(c.title) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${(c.text || '').split('\n').filter(Boolean).map(line => `<tr><td align="${s.settings.alignment}" style="padding:12px;border-bottom:1px solid ${t.border};color:inherit;text-align:${s.settings.alignment}">${e(line)}</td></tr>`).join('')}</table>`,
   applications: (c, s) => title(c.title) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${(c.text || '').split('\n').filter(Boolean).map(line => `<tr><td align="${s.settings.alignment}" style="padding:5px 0;color:inherit;text-align:${s.settings.alignment}">• ${e(line)}</td></tr>`).join('')}</table>`,
   quote: (c, s) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="${s.settings.alignment}" style="padding:16px;border-left:3px solid ${s.settings.textColor};text-align:${s.settings.alignment}">${text(c.text)}${text(c.title)}</td></tr></table>`,
