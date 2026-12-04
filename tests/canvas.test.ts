@@ -3,12 +3,26 @@ import assert from 'node:assert/strict';
 import { createCampaign, editCampaign, plainText, richText } from '../campaigns/model';
 import { createSection, sectionsValid } from '../blocks/registry';
 import { duplicateSection, moveSection, moveSectionTo } from '../blocks/model';
-import { fieldDocument, historyOf, mergeCampaignPatch, rebaseHostedImages, recordHistory, stepHistory, updateLegacyText, updateSectionText } from '../lib/canvas-model';
+import { applyTextMark, fieldDocument, historyOf, mergeCampaignPatch, rebaseHostedImages, recordHistory, stepHistory, textMarkValue, updateLegacyText, updateSectionText } from '../lib/canvas-model';
 import { decodeBackup, isCampaign } from '../lib/storage';
 import { defaultBrand } from '../data/brand';
 import { renderEmail } from '../export/render';
 import { publicationSignature } from '../lib/publication-signature';
 import { applySectionTranslation, sectionTranslationItems } from '../lib/translation';
+
+test('style panel formatting applies font and size to a whole field and reaches email HTML', async () => {
+  const section = createSection('headerText');
+  section.content.pt.title = 'Título de teste';
+  let doc = fieldDocument(section.content.pt.title);
+  doc = applyTextMark(doc, 'fontSize', 'size', 32);
+  doc = applyTextMark(doc, 'fontFamily', 'family', 'Playfair Display');
+  assert.equal(textMarkValue(doc, 'fontSize', 'size'), 32);
+  assert.equal(textMarkValue(doc, 'fontFamily', 'family'), 'Playfair Display');
+  const saved = updateSectionText(section, 'pt', 'title', doc);
+  const html = await renderEmail(createCampaign({ sections: [saved] }), 'pt', defaultBrand);
+  assert.match(html, /font-size:32px/);
+  assert.match(html, /font-family:'Playfair Display'/);
+});
 
 test('inline updates keep IDs, languages, rich marks, and backups intact', () => {
   const source = createSection('twoProducts');

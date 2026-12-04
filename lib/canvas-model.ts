@@ -4,6 +4,16 @@ import { plainText, richText } from '@/campaigns/model';
 import { sanitizeRichText } from './safety';
 
 export type RichFields = Partial<Record<Language, Record<string, RichNode>>>;
+export function textMarkValue(doc: RichNode, type: string, attribute: string): unknown {
+  if (doc.type === 'text') return doc.marks?.find(mark => mark.type === type)?.attrs?.[attribute];
+  for (const child of doc.content ?? []) { const value = textMarkValue(child, type, attribute); if (value !== undefined) return value; }
+  return undefined;
+}
+export function applyTextMark(doc: RichNode, type: 'fontSize' | 'fontFamily', attribute: 'size' | 'family', value: number | string | undefined): RichNode {
+  if (doc.type !== 'text') return { ...doc, ...(doc.content ? { content: doc.content.map(child => applyTextMark(child, type, attribute, value)) } : {}) };
+  const marks = [...(doc.marks ?? []).filter(mark => mark.type !== type), ...(value === undefined ? [] : [{ type, attrs: { [attribute]: value } }])];
+  return { ...doc, ...(marks.length ? { marks } : { marks: undefined }) };
+}
 export function fieldDocument(text: string, rich?: RichNode): RichNode {
   return rich && plainText(rich) === text ? sanitizeRichText(rich) : richText(text);
 }

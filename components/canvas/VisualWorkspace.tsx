@@ -22,6 +22,8 @@ import AssetLibrary from '../AssetLibrary';
 import { blockLabels, templates } from '@/templates/registry';
 import { compositionRows, placeSection, removeTemplateRow, usesTemplateLayout } from '@/templates/layout';
 import { Field, Modal } from '../ui';
+import { applyTextMark, fieldDocument, textMarkValue, updateLegacyText, updateSectionText } from '@/lib/canvas-model';
+import { emailFontFamilies } from '@/lib/safety';
 
 const blockGroups: { title: string; types: SectionType[] }[] = [
   { title: 'Básicos', types: ['headerText', 'bodyText', 'shortText', 'centeredText', 'cta', 'button'] },
@@ -60,6 +62,15 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
   const select = (next: CanvasSelection) => { setSelected(next); if (next.kind === 'image' || next.kind === 'block') { setInspectorTab(next.kind === 'block' ? 'style' : 'content'); setInspector(true); } };
   const changeSection = (next: Section, group?: string) => onChange({ sections: sections?.map(s => s.id === next.id ? next : s) }, group);
   const settings = (patch: Partial<Section['settings']>) => { if (section) changeSection({ ...section, settings: { ...section.settings, ...patch } }); };
+  const selectedText = selected?.kind === 'text' && selected.field ? section
+    ? fieldDocument(section.content[language][selected.field] ?? '', selected.field === 'text' ? section.richBody?.[language] ?? section.richFields?.[language]?.[selected.field] : section.richFields?.[language]?.[selected.field])
+    : selected.id === 'legacy' ? selected.field === 'body' ? campaign.content[language].body : fieldDocument(String(campaign.content[language][selected.field as keyof typeof campaign.content.pt] ?? ''), campaign.richFields?.[language]?.[selected.field]) : undefined : undefined;
+  const formatSelectedText = (type: 'fontSize' | 'fontFamily', attribute: 'size' | 'family', value: number | string | undefined) => {
+    if (!selectedText || !selected?.field || readOnly) return;
+    const doc = applyTextMark(selectedText, type, attribute, value);
+    if (section) changeSection(updateSectionText(section, language, selected.field, doc), `${section.id}:${language}:${selected.field}`);
+    else if (selected.id === 'legacy') onChange(updateLegacyText(campaign, language, selected.field, doc), `legacy:${language}:${selected.field}`);
+  };
   const insert = (source: Section) => {
     if (readOnly || sectionCount >= 40) return;
     const next = duplicateSection(source);
@@ -222,6 +233,7 @@ export default function VisualWorkspace({ campaign, brand, language, readOnly, o
       </div>
       {inspector ? <aside className="canvas-inspector" aria-label="Propriedades do elemento"><header><strong>{selected?.kind === 'image' ? 'Imagem' : selected?.kind === 'text' ? 'Texto' : section ? blockRegistry[section.type].name : 'E-mail'}</strong><button aria-label="Recolher propriedades" title="Recolher propriedades" onClick={() => setInspector(false)}><X size={17} /></button></header><div className="canvas-panel-tabs" role="tablist" aria-label="Abas de propriedades">{([['content', 'Conteúdo'], ['style', 'Estilo'], ['advanced', 'Avançado']] as const).map(([key, label]) => <button key={key} role="tab" aria-selected={inspectorTab === key} className={inspectorTab === key ? 'active' : ''} onClick={() => setInspectorTab(key)}>{label}</button>)}</div><div className="canvas-inspector-body" inert={readOnly} aria-disabled={readOnly}>
         {selected && <p className="muted">{section ? blockRegistry[section.type].name : 'Template original'}{selected.field && section ? ' · ' + (blockRegistry[section.type].fields.find(f => f.key === selected.field)?.label ?? '') : ''}</p>}
+        {inspectorTab === 'style' && selectedText && <><p className="canvas-panel-context">Fonte e tamanho aplicados ao campo inteiro. Para formatar apenas um trecho, selecione o texto no canvas.</p><label className="field"><span>Fonte</span><select aria-label="Fonte do texto" value={String(textMarkValue(selectedText, 'fontFamily', 'family') ?? '')} onChange={event => formatSelectedText('fontFamily', 'family', event.target.value || undefined)}><option value="">Fonte padrão</option>{Object.keys(emailFontFamilies).map(font => <option key={font} value={font}>{font}</option>)}</select></label><label className="field"><span>Tamanho da fonte</span><select aria-label="Tamanho da fonte do texto" value={String(textMarkValue(selectedText, 'fontSize', 'size') ?? '')} onChange={event => formatSelectedText('fontSize', 'size', event.target.value ? Number(event.target.value) : undefined)}><option value="">Automático</option>{[10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48, 56, 64, 72].map(size => <option key={size} value={size}>{size} px</option>)}</select></label></>}
         {inspectorTab === 'style' && section && blockRegistry[section.type].fields.some(field => field.key === 'label') && <label className="field"><span>Arredondamento dos cantos · {section.settings.buttonRadius ?? (Number(brand.buttonRadius) || 0)} px</span><input aria-label="Radius do botão" type="number" min="0" max="100" value={section.settings.buttonRadius ?? (Number(brand.buttonRadius) || 0)} onChange={event => settings({ buttonRadius: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })} /></label>}
         {inspectorTab === 'content' && <>
         {selected?.kind === 'text' && <p className="canvas-panel-context">Edite o texto diretamente na composição. Selecione um trecho para formatar.</p>}
