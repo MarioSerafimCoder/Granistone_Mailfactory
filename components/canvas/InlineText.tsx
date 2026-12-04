@@ -32,6 +32,15 @@ const FontSize = Mark.create({
   parseHTML() { return [{ tag: 'span[style*="font-size"]' }]; },
   renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
 });
+const LineHeight = Mark.create({
+  name: 'lineHeight',
+  addAttributes() { return { height: { default: null, parseHTML: (element: HTMLElement) => Number(element.style.lineHeight) || null, renderHTML: (attributes: { height?: unknown }) => {
+    const height = Number(attributes.height);
+    return height >= 1 && height <= 2.5 ? { style: `line-height:${height}` } : {};
+  } } }; },
+  parseHTML() { return [{ tag: 'span[style*="line-height"]' }]; },
+  renderHTML({ HTMLAttributes }) { return ['span', mergeAttributes(HTMLAttributes), 0]; },
+});
 
 function fieldValue(value: RichNode, links: boolean): RichNode {
   const clean = sanitizeRichText(value);
@@ -57,7 +66,7 @@ export default function InlineText({ value, label, kind = 'text', links = kind !
   useEffect(() => {
     const instance = new Editor({
       element: host.current!, content: fieldValue(value, links), editable: !readOnly,
-      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, FontFamily, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
+      extensions: [StarterKit.configure({ history: false, heading: false, codeBlock: false, code: false, strike: false, horizontalRule: false, orderedList: false, bulletList: kind === 'body' ? {} : false, listItem: kind === 'body' ? {} : false, blockquote: kind === 'body' ? {} : false }), Underline, FontSize, FontFamily, LineHeight, ...(links ? [Link.configure({ openOnClick: false, autolink: false, validate: url => !!safeUrl(url) })] : []), TextAlign.configure({ types: ['paragraph'], alignments: ['left', 'center', 'right'] })],
       editorProps: {
         attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true', spellcheck: 'true' },
         handleKeyDown: (_view, event) => {

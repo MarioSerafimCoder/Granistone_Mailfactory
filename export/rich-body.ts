@@ -13,11 +13,12 @@ export async function renderRichBody(body: RichNode, color: string = t.colors.te
     if (node.type === 'text') {
       const size = node.marks?.find(mark => mark.type === 'fontSize')?.attrs?.size;
       const family = String(node.marks?.find(mark => mark.type === 'fontFamily')?.attrs?.family ?? '');
-      const style = [fontSize(size) !== undefined ? `font-size:${fontSize(size)}px` : '', emailFontFamilies[family] ? `font-family:${emailFontFamilies[family]}` : ''].filter(Boolean).join(';');
+      const height = Number(node.marks?.find(mark => mark.type === 'lineHeight')?.attrs?.height);
+      const style = [fontSize(size) !== undefined ? `font-size:${fontSize(size)}px` : '', emailFontFamilies[family] ? `font-family:${emailFontFamilies[family]}` : '', height >= 1 && height <= 2.5 ? `line-height:${height}` : ''].filter(Boolean).join(';');
       if (style) {
         const index = markers.length, open = `${prefix}${index}_OPEN`, close = `${prefix}${index}_CLOSE`;
         markers.push({ open, close, style });
-        return { ...node, text: open + (node.text ?? '') + close, marks: node.marks?.filter(mark => mark.type !== 'fontSize' && mark.type !== 'fontFamily') };
+        return { ...node, text: open + (node.text ?? '') + close, marks: node.marks?.filter(mark => mark.type !== 'fontSize' && mark.type !== 'fontFamily' && mark.type !== 'lineHeight') };
       }
     }
     return { ...node, ...(node.content ? { content: node.content.map(marked) } : {}) };

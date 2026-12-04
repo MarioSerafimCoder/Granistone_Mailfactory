@@ -9,7 +9,7 @@ export function textMarkValue(doc: RichNode, type: string, attribute: string): u
   for (const child of doc.content ?? []) { const value = textMarkValue(child, type, attribute); if (value !== undefined) return value; }
   return undefined;
 }
-export function applyTextMark(doc: RichNode, type: 'fontSize' | 'fontFamily', attribute: 'size' | 'family', value: number | string | undefined): RichNode {
+export function applyTextMark(doc: RichNode, type: 'fontSize' | 'fontFamily' | 'lineHeight', attribute: 'size' | 'family' | 'height', value: number | string | undefined): RichNode {
   if (doc.type !== 'text') return { ...doc, ...(doc.content ? { content: doc.content.map(child => applyTextMark(child, type, attribute, value)) } : {}) };
   const marks = [...(doc.marks ?? []).filter(mark => mark.type !== type), ...(value === undefined ? [] : [{ type, attrs: { [attribute]: value } }])];
   return { ...doc, ...(marks.length ? { marks } : { marks: undefined }) };
