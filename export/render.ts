@@ -11,7 +11,7 @@ import { compositionRows, newsletterPairs, usesTemplateLayout } from '@/template
 import { emailTokens as t } from '@/lib/tokens/email';
 import { escapeHtml as e, safeUrl } from '@/lib/safety';
 import { GranistoneFooter, GranistoneHeader } from '@/components/email/brand';
-import { AvailabilityPanel, CommercialSpecs, CTA, EditorialSection, NoticeBody, StoneSpecs, TextBlock } from '@/components/email/blocks';
+import { AvailabilityPanel, CommercialSpecs, CTA, ArticleBlock, Divider, NoticeBody, StoneSpecs, TextBlock } from '@/components/email/blocks';
 
 export async function renderEmail(campaign: Campaign, language: Language, brand: BrandSettings, editor = false, onlyRow?: TemplateRowId): Promise<string> {
   const prepared = prepareRichFields(campaign.content[language], campaign.richFields?.[language], ['headline', 'kicker', 'subheadline', 'cta', 'materialName', 'features', 'applications', 'availability', 'articleTitle', 'articleText', 'eventTitle', 'eventText', 'projectTitle', 'projectText']);
@@ -62,10 +62,10 @@ export async function renderEmail(campaign: Campaign, language: Language, brand:
         hero: photo('hero', 528, 220, 'Capa da edição'),
         body: body,
         application: photo('application', 250, 210, 'Foto de destaque'),
-        article: EditorialSection(en ? 'Reading' : es ? 'Lectura' : 'Leitura', c.articleTitle, c.articleText, c.articleUrl),
+        article: Divider() + ArticleBlock(c.articleTitle, c.articleText),
         specs: StoneSpecs(c.materialName, c.features, c.applications, language),
-        event: EditorialSection('Agenda', c.eventTitle, c.eventText),
-        project: EditorialSection(en ? 'Project' : es ? 'Proyecto' : 'Projeto', c.projectTitle, c.projectText),
+        event: Divider() + ArticleBlock(c.eventTitle, c.eventText),
+        project: Divider() + ArticleBlock(c.projectTitle, c.projectText),
         cta: button,
       };
       const pairs = newsletterPairs(campaign);

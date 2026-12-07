@@ -36,3 +36,14 @@ for (const template of ['newsletter', 'institutional', 'product-architect', 'pro
     }
   });
 }
+
+
+test('newsletter exports only editable article content without a generated title link', async () => {
+  const campaign = createCampaign({ template: 'newsletter', content: templateContent('newsletter', 'Novembro') });
+  campaign.content.pt.articleTitle = 'Encontros e conexões';
+  campaign.content.pt.articleUrl = 'https://example.com/hidden-link';
+  const html = await renderEmail(campaign, 'pt', defaultBrand);
+  assert.ok(html.includes('Encontros e conexões'));
+  assert.ok(!html.includes('https://example.com/hidden-link'));
+  assert.ok(!html.includes('Encontros e conexões →'));
+});
