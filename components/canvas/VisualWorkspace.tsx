@@ -265,7 +265,7 @@ export default function VisualWorkspace({ active, historyVersion, onChooseTempla
                   <button aria-label="Salvar bloco reutilizável" onClick={() => setSaving(s)}>Salvar como bloco</button>
                 </div></details>
               </div>}
-              {!s.enabled ? <button className="canvas-hidden-label" onClick={() => { select({ id: s.id, kind: 'block' }); setInspector(true); }}>Bloco oculto · {blockRegistry[s.type].name}</button> : <SectionContent section={s} language={language} readOnly={readOnly} onChange={changeSection} onSelect={select} onUndo={onUndo} onRedo={onRedo} />}
+              {!s.enabled ? <button className="canvas-hidden-label" onClick={() => { select({ id: s.id, kind: 'block' }); setInspector(true); }}>Bloco oculto · {blockRegistry[s.type].name}</button> : <SectionContent campaign={campaign} section={s} language={language} readOnly={readOnly} onChange={changeSection} onSelect={select} onUndo={onUndo} onRedo={onRedo} />}
             </article>{addAt(index + 1)}
             </div>;
           })}</>}

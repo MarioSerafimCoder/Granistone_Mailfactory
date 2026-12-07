@@ -236,6 +236,7 @@ test('image replacement from canvas uses the existing picker and persists alt te
   const inspector = page.getByRole('complementary', { name: 'Propriedades do elemento' });
   await inspector.getByRole('button', { name: 'Computador', exact: true }).click();
   await inspector.getByLabel('Carregar imagem do bloco', { exact: true }).setInputFiles('public/brand/granistone-logo.png');
+  await expect(page.locator('.visual-email .canvas-picture img')).toHaveAttribute('src', /^data:image/);
   await inspector.getByLabel('Texto alternativo · imagem do bloco', { exact: true }).fill('Fotografia de teste');
   await expect(page.locator('.visual-email .canvas-picture img')).toHaveAttribute('alt', 'Fotografia de teste');
   await expect(page.locator('.visual-email .canvas-picture img')).toHaveAttribute('src', /^data:image/);

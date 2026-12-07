@@ -2,6 +2,7 @@ import type { Campaign, ContentAlignment, Language, TemplateId, TemplateRowId } 
 export type Background = { kind: 'none' } | { kind: 'solid'; color: string } | { kind: 'gradient'; start: string; end: string; direction: 'vertical' | 'horizontal' | 'diagonal'; fallback: string } | { kind: 'image'; image: string; size: 'cover' | 'contain' | 'original'; position: 'center' | 'top' | 'bottom'; align?: 'left' | 'center' | 'right'; repeat?: 'repeat' | 'no-repeat'; fallback: string; overlay: number } | { kind: 'preset'; preset: string };
 export type SectionType = 'headerText' | 'bodyText' | 'shortText' | 'heroEditorial' | 'heroProduct' | 'imageText' | 'textImage' | 'centeredText' | 'product' | 'twoProducts' | 'singleImage' | 'imagePair' | 'gallery' | 'specifications' | 'applications' | 'quote' | 'cta' | 'button' | 'divider' | 'spacer' | 'banner' | 'complementaryFooter';
 export interface Section {
+  templateRow?: { template: TemplateId; row: TemplateRowId; blocks: Campaign["blocks"] };
   beforeTemplateRow?: TemplateRowId;
   richFields?: import('@/lib/canvas-model').RichFields;
   richBody?: Partial<Record<Language, import('./campaign').RichNode>>;

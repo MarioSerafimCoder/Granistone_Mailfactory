@@ -131,3 +131,32 @@ test('advanced Structure adds a block while the edited original layout remains i
   await expect(page.locator('.section-card')).toHaveCount(1);
   await expect(preview.locator('h1')).toHaveText('Título original revisado');
 });
+
+
+test('newsletter duplicates a paired area with its layout intact and independent editable text', async ({ page }) => {
+  await openCampaign(page, 'newsletter');
+  const original = page.locator('[data-canvas-row="template:event"]');
+  const columns = original.locator('.canvas-columns');
+  await expect(columns).toBeVisible();
+  const before = await original.locator('.canvas-legacy-row').boundingBox();
+  const originalText = await original.getByRole('textbox', { name: 'Título do evento', exact: true }).innerText();
+  await original.hover();
+  await original.getByRole('button', { name: /^Duplicar / }).click();
+  const copy = page.locator('[data-canvas-block]').last();
+  await expect(copy.locator('.canvas-columns')).toBeVisible();
+  await expect(copy.getByRole('textbox', { name: 'Título do evento', exact: true })).toHaveText(originalText);
+  const after = await copy.locator('.canvas-legacy-row').boundingBox();
+  expect(after!.width).toBe(before!.width);
+  expect(after!.height).toBe(before!.height);
+  await copy.getByRole('textbox', { name: 'Título do evento', exact: true }).fill('Agenda da cópia');
+  await expect(original.getByRole('textbox', { name: 'Título do evento', exact: true })).toHaveText(originalText);
+  await page.reload();
+  await page.getByRole('button', { name: 'Blocos newsletter', exact: true }).click();
+  await expect(copy.locator('.canvas-columns')).toBeVisible();
+  await expect(copy.getByRole('textbox', { name: 'Título do evento', exact: true })).toHaveText('Agenda da cópia');
+  await copy.hover();
+  await copy.getByRole('button', { name: 'Duplicar bloco', exact: true }).click();
+  await expect(page.locator('[data-canvas-block] .canvas-columns')).toHaveCount(2);
+  await page.getByRole('button', { name: '↶ Desfazer', exact: true }).click();
+  await expect(page.locator('[data-canvas-block] .canvas-columns')).toHaveCount(1);
+});

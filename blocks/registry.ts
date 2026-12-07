@@ -78,10 +78,12 @@ export function isSection(value: unknown): value is Section {
   const d = typeof s.type === 'string' && Object.hasOwn(blockRegistry, s.type) ? blockRegistry[s.type] : undefined;
   if (s.settings?.buttonRadius !== undefined && (!Number.isFinite(s.settings.buttonRadius) || s.settings.buttonRadius < 0 || s.settings.buttonRadius > 100)) return false;
   if (s.beforeTemplateRow !== undefined && !['heading', 'hero', 'body', 'application', 'specs', 'availability', 'article', 'event', 'project', 'cta'].includes(s.beforeTemplateRow)) return false;
-  if (!validRichFields(s.richFields, d?.fields.filter(f => ['text', 'textarea'].includes(f.kind)).map(f => f.key) ?? [])) return false;
+  const templateFields = ['subject', 'preheader', 'kicker', 'headline', 'subheadline', 'body', 'cta', 'ctaUrl', 'heroImage', 'heroAlt', 'applicationImage', 'applicationAlt', 'materialName', 'features', 'applications', 'availability', 'articleTitle', 'articleText', 'articleUrl', 'eventTitle', 'eventText', 'projectTitle', 'projectText'];
+  if (s.templateRow !== undefined && (!s.templateRow || !['institutional', 'product-architect', 'product-commercial', 'newsletter', 'notice'].includes(s.templateRow.template) || !['heading', 'hero', 'body', 'application', 'specs', 'availability', 'article', 'event', 'project', 'cta'].includes(s.templateRow.row) || !Array.isArray(s.templateRow.blocks) || s.templateRow.blocks.length > 10 || !s.templateRow.blocks.every(b => b && ['hero', 'body', 'application', 'specs', 'availability', 'article', 'event', 'project', 'cta'].includes(b.id) && typeof b.enabled === 'boolean'))) return false;
+  if (!validRichFields(s.richFields, s.templateRow ? templateFields : d?.fields.filter(f => ['text', 'textarea'].includes(f.kind)).map(f => f.key) ?? [])) return false;
   if (s.richBody !== undefined && (!s.richBody || typeof s.richBody !== 'object' || !Object.entries(s.richBody).every(([lang, body]) => ['pt', 'en', 'es'].includes(lang) && validRich(body)))) return false;
   return !!d && typeof s.id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(s.id) && typeof s.enabled === 'boolean' &&
-    !!s.content && ['pt', 'en', 'es'].every(lang => d.validate(s.content[lang as Language])) &&
+    !!s.content && ['pt', 'en', 'es'].every(lang => s.templateRow ? !!s.content[lang as Language] && Object.keys(s.content[lang as Language]).every(key => templateFields.includes(key)) && templateFields.every(key => typeof s.content[lang as Language][key] === 'string' && s.content[lang as Language][key].length <= (key.endsWith('Image') ? 2000000 : 20000)) : d.validate(s.content[lang as Language])) &&
     !!s.settings && backgroundValid(s.settings.background) && colorValid(s.settings.textColor) &&
     ['left', 'center', 'right'].includes(s.settings.alignment) && Number.isInteger(s.settings.padding) && s.settings.padding >= 0 && s.settings.padding <= 80 &&
     Number.isInteger(s.settings.height) && s.settings.height >= 8 && s.settings.height <= 200;

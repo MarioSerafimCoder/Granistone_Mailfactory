@@ -16,16 +16,16 @@ export function duplicateCampaign(source: Campaign): Campaign {
 }
 export const duplicateSection = (s: Section): Section => ({ ...structuredClone(s), id: crypto.randomUUID() });
 export function duplicateTemplateRow(campaign: Campaign, id: import('@/types/campaign').TemplateRowId): Section[] {
-  const ids = new Set<string>([id]);
-  if (campaign.template === 'product-architect' && id === 'application') ids.add('specs');
-  if (campaign.template === 'product-commercial' && id === 'heading') ['hero', 'body', 'cta'].forEach(key => ids.add(key));
-  if (campaign.template === 'newsletter') {
-    const enabled = campaign.blocks.filter(block => block.enabled).map(block => block.id);
-    if (id === 'application' && enabled[enabled.indexOf('application') + 1] === 'article') ids.add('article');
-    if (id === 'event' && enabled[enabled.indexOf('event') + 1] === 'project') ids.add('project');
-  }
-  const converted = convertSections({ ...campaign, sections: undefined, templateLayout: undefined, blocks: campaign.blocks.filter(block => ids.has(block.id) && block.enabled) });
-  return (id === 'heading' ? converted : converted.slice(1)).map(duplicateSection);
+  const section = createSection('centeredText');
+  section.templateRow = { template: campaign.template, row: id, blocks: structuredClone(campaign.blocks) };
+  section.settings.alignment = campaign.alignment;
+  section.settings.padding = 0;
+  section.content = Object.fromEntries((['pt', 'en', 'es'] as const).map(lang => [lang,
+    Object.fromEntries(Object.entries(campaign.content[lang]).map(([key, value]) => [key, key === 'body' ? plainText(value as import('@/types/campaign').RichNode) : value])),
+  ])) as Section['content'];
+  section.richFields = structuredClone(campaign.richFields ?? {});
+  for (const lang of ['pt', 'en', 'es'] as const) section.richFields[lang] = { ...section.richFields[lang], body: structuredClone(campaign.content[lang].body) };
+  return [section];
 }
 export function moveSection(sections: Section[], index: number, direction: number): Section[] {
   if (!Number.isInteger(index) || !Number.isInteger(direction) || index < 0 || index >= sections.length || index + direction < 0 || index + direction >= sections.length) return sections;

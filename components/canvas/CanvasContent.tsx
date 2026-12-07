@@ -7,6 +7,7 @@ import { fieldDocument, updateLegacyText, updateSectionText } from '@/lib/canvas
 import { resolveBackground } from '@/lib/tokens/backgrounds';
 import { safeUrl } from '@/lib/safety';
 import { newsletterPairs, usesTemplateLayout } from '@/templates/layout';
+import { templateCopyCampaign, updateTemplateCopy } from '@/templates/row-copy';
 import InlineText from './InlineText';
 
 export type CanvasSelection = { id: string; field?: string; kind: 'block' | 'text' | 'image' };
@@ -25,9 +26,17 @@ function Picture({ src, alt, label, readOnly, onClick }: { src: string; alt: str
     {!readOnly && <span className="canvas-picture-hint">Substituir · biblioteca · corte</span>}
   </button>;
 }
-export function SectionContent({ section, language, readOnly, onChange, onSelect, onUndo, onRedo }: {
-  section: Section; language: Language; readOnly: boolean; onChange: (s: Section, group?: string) => void; onSelect: (s: CanvasSelection) => void; onUndo: () => void; onRedo: () => void;
+export function SectionContent({ campaign, section, language, readOnly, onChange, onSelect, onUndo, onRedo }: {
+  campaign: Campaign; section: Section; language: Language; readOnly: boolean; onChange: (s: Section, group?: string) => void; onSelect: (s: CanvasSelection) => void; onUndo: () => void; onRedo: () => void;
 }) {
+  if (section.templateRow) {
+    const snapshot = templateCopyCampaign(campaign, section);
+    return <TemplateContent campaign={snapshot} language={language} readOnly={readOnly}
+      onChange={(patch, group) => onChange(updateTemplateCopy(section, { ...snapshot, ...patch }), group ? section.id + ':' + group : undefined)}
+      onSelect={selection => onSelect({ ...selection, id: section.id })} onUndo={onUndo} onRedo={onRedo}>
+      {original => original[section.templateRow!.row]}
+    </TemplateContent>;
+  }
   const c = section.content[language];
   const text = (key: string, kind: 'title' | 'text' | 'button' = 'text') => {
     const label = blockRegistry[section.type].fields.find(f => f.key === key)?.label ?? key;

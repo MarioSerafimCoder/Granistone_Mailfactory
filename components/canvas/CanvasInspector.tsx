@@ -8,6 +8,7 @@ import { applyTextMark, fieldDocument, mixedTextMark, textMarkValue, updateLegac
 import { emailFontFamilies } from '@/lib/safety';
 import type { SaveState } from '@/lib/use-studio';
 import { X } from 'lucide-react';
+import { templateCopyCampaign, updateTemplateCopy } from '@/templates/row-copy';
 import AlignmentControl from '../AlignmentControl';
 import BackgroundEditor, { ColorField } from '../BackgroundEditor';
 import ImagePicker from '../ImagePicker';
@@ -29,6 +30,13 @@ export default function CanvasInspector({
   onClose: () => void; onChange: (patch: Partial<Campaign>) => void; changeSection: (section: Section) => void;
   onImageChange: (value: string, alt?: string) => void; onImageAltChange: (value: string) => void; onAdvanced: () => void;
 }) {
+  if (section?.templateRow) {
+    const snapshot = templateCopyCampaign(campaign, section);
+    return <CanvasInspector campaign={snapshot} brand={brand} language={language} readOnly={readOnly} saveState={saveState}
+      selected={selected ? { ...selected, id: 'legacy' } : undefined} tab={inspectorTab} onTab={setInspectorTab} onClose={onClose}
+      onChange={patch => changeSection(updateTemplateCopy(section, { ...snapshot, ...patch }))} changeSection={changeSection}
+      onImageChange={onImageChange} onImageAltChange={onImageAltChange} onAdvanced={onAdvanced} />;
+  }
   const design = campaign.design ?? defaultDesign();
   const legacy = usesTemplateLayout(campaign);
   const settings = (patch: Partial<Section['settings']>) => { if (section) changeSection({ ...section, settings: { ...section.settings, ...patch } }); };
