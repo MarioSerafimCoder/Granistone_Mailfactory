@@ -1,3 +1,5 @@
+import { applyPublicationStatus } from '@/lib/publication-status';
+import type { EmailPublication } from '@/types/online';
 import { defaultBrand } from '@/data/brand';
 import { upgradeDemoCampaign } from '@/data/demo';
 import { emptyContent, languageStates, reconcileLanguageState } from '@/campaigns/model';
@@ -28,14 +30,26 @@ export async function validateImages(value: unknown, env: Env): Promise<void> {
 }
 export class CampaignRepository {
   constructor(private env: Env, private actor: Actor) {}
+  private async publicationStatus(items: SharedCampaign[]) {
+    const rows = await this.env.DB.prepare(`SELECT campaign_id,language,source_signature,published_at FROM publications p
+      WHERE version=(SELECT MAX(version) FROM publications latest WHERE latest.campaign_id=p.campaign_id AND latest.language=p.language)`)
+      .all<{ campaign_id: string; language: EmailPublication['language']; source_signature: string; published_at: string }>();
+    const byCampaign = new Map<string, Pick<EmailPublication, 'language' | 'sourceSignature' | 'publishedAt'>[]>();
+    for (const row of rows.results) {
+      const values = byCampaign.get(row.campaign_id) ?? [];
+      values.push({ language: row.language, sourceSignature: row.source_signature, publishedAt: row.published_at });
+      byCampaign.set(row.campaign_id, values);
+    }
+    return items.map(item => ({ ...item, campaign: applyPublicationStatus(item.campaign, byCampaign.get(item.campaign.id) ?? []) }));
+  }
   async list() {
     const rows = await this.env.DB.prepare('SELECT * FROM campaigns ORDER BY updated_at DESC').all<Row>();
-    return rows.results.map(model);
+    return this.publicationStatus(rows.results.map(model));
   }
   async get(id: string) {
     const row = await this.env.DB.prepare('SELECT * FROM campaigns WHERE id=?').bind(identifier(id)).first<Row>();
     if (!row) throw new HttpError(404, 'Campanha não encontrada.');
-    return model(row);
+    return (await this.publicationStatus([model(row)]))[0];
   }
   private async campaign(value: unknown, previous?: Campaign) {
     if (!isCampaign(value) || !value.title.trim() || value.title.length > 500) throw new HttpError(400, 'Campanha inválida. Revise os campos e idiomas.');

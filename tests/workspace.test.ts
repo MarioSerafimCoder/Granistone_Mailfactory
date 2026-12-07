@@ -194,8 +194,14 @@ test('shared publication requires the current revision and remains immutable aft
     const input = { campaign: row.campaign, language: 'pt' as const, brand, campaignRevision: row.revision };
     const result = await publications.publish(input, key());
     assert.ok(result.publication, JSON.stringify(result.preflight));
+    const completed = await api.campaigns.get(campaign.id);
+    assert.equal(completed.campaign.languageState?.pt.status, 'Concluído');
+    assert.equal(completed.campaign.status, 'Concluído');
+    assert.equal(completed.revision, row.revision, 'publication must preserve an open revision');
+    assert.equal((await api.campaigns.list()).find(item => item.campaign.id === campaign.id)?.campaign.status, 'Concluído');
     const before = result.publication!.html;
     await api.campaigns.save(editCampaign(row.campaign, { content: { ...row.campaign.content, pt: { ...row.campaign.content.pt, headline: 'Novo texto' } } }), 1, key());
+    assert.equal((await api.campaigns.get(campaign.id)).campaign.languageState?.pt.status, 'Em produção');
     await assert.rejects(publications.publish(input, key()), /Sincronize/);
     await api.campaigns.remove(campaign.id, 2, key());
     assert.equal(await (await worker.fetch(new Request(result.publication!.url), f.env)).text(), before);

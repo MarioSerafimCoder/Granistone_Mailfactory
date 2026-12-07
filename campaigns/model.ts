@@ -102,7 +102,7 @@ export function reconcileLanguageState(previous: Campaign, next: Campaign, actor
     const changed = sharedChanged || !sameEditorValue(previous.richFields?.[lang], next.richFields?.[lang]) ||
       !sameEditorValue(previous.content[lang], next.content[lang]) ||
       (previous.sections !== next.sections && !sameEditorValue(sectionView(previous), sectionView(next)));
-    const status = changed && ['Aprovado', 'Exportado'].includes(state[lang].status) ? 'Em produção' : state[lang].status;
+    const status = changed && (['Aprovado', 'Exportado', 'Concluído'].includes(state[lang].status) || before[lang].status === 'Concluído') ? 'Em produção' : state[lang].status;
     state[lang] = { ...state[lang], status, updatedAt: changed ? now : before[lang].updatedAt };
     if (status === 'Aprovado') {
       state[lang].approvedAt = before[lang].status === 'Aprovado' ? before[lang].approvedAt : now;
@@ -120,7 +120,7 @@ export function editCampaign(c: Campaign, update: Partial<Campaign>, language?: 
     languageState: update.languageState ?? languageStates(c),
     status:
       update.status ??
-      (c.status === 'Aprovado' || c.status === 'Exportado' ? 'Em produção' : c.status),
+      (c.status === 'Aprovado' || c.status === 'Exportado' || c.status === 'Concluído' ? 'Em produção' : c.status),
     updatedAt: new Date().toISOString(),
   };
   if (update.status) {

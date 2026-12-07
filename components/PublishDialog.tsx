@@ -10,6 +10,7 @@ import { mergeCampaignPatch } from '@/lib/canvas-model';
 import { Modal } from './ui';
 import { downloadFile } from '@/export/download';
 import { publicationSignature } from '@/lib/publication-signature';
+import { applyPublicationStatus } from '@/lib/publication-status';
 import { languageStates } from '@/campaigns/model';
 
 const categories = ['images', 'content', 'links', 'compatibility'] as const;
@@ -87,8 +88,11 @@ export default function PublishDialog({ campaign, brand, language, campaignRevis
       const result = await online.publish(input, key.current || (key.current = crypto.randomUUID()));
       if (result.preflight) setReport(result.preflight);
       if (result.publication) {
+        const current = latestInput.current;
+        const completed = applyPublicationStatus(current.campaign, [result.publication]);
+        if (completed !== current.campaign) current.onChange({ languageState: completed.languageState });
         setVersions(await online.versions(campaign.id));
-        setMessage(`Versão ${result.publication.version} publicada. A versão anterior permanece intacta.`);
+        setMessage(`Versão ${result.publication.version} publicada. Idioma concluído. A versão anterior permanece intacta.`);
         setStep('published'); setChecked(''); key.current = '';
       } else setStep('review');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Publicação indisponível.'); }

@@ -39,13 +39,13 @@ export default function CampaignList({ campaigns, onOpen, onDelete, onDuplicate,
     if (!selected) return true;
     if (selected === 'Pendências') return reviewSet.has(campaign.id);
     const states = languages(campaign).map(lang => languageStates(campaign)[lang].status);
-    if (selected === 'Aprovadas') return states.every(value => value === 'Aprovado' || value === 'Exportado');
+    if (selected === 'Aprovadas') return states.every(value => value === 'Aprovado' || value === 'Exportado' || value === 'Concluído');
     return states.some(value => value === selected);
   };
   const stages: { label: string; value: Stage }[] = [
     { label: 'Todas', value: '' }, { label: 'Pendentes', value: 'Pendente' },
     { label: 'Em produção', value: 'Em produção' }, { label: 'Revisão', value: 'Revisão' },
-    { label: 'Aprovadas', value: 'Aprovadas' }, { label: 'Exportadas', value: 'Exportado' },
+    { label: 'Aprovadas', value: 'Aprovadas' }, { label: 'Exportadas', value: 'Exportado' }, { label: 'Concluídas', value: 'Concluído' },
     ...(reviewIds?.length ? [{ label: 'Com pendências', value: 'Pendências' as Stage }] : []),
   ];
   const filtered = campaigns

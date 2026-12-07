@@ -619,12 +619,14 @@ td:first-child {
   background: var(--granistone-warn);
 }
 .status-3,
-.status-4 {
+.status-4,
+.status-5 {
   background: var(--granistone-success-bg);
   color: var(--granistone-success);
 }
 .status-3 i,
-.status-4 i {
+.status-4 i,
+.status-5 i {
   background: var(--granistone-success);
 }
 .list-footer {

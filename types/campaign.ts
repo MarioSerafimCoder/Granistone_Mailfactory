@@ -1,5 +1,5 @@
 export type Language = 'pt' | 'en' | 'es';
-export const statuses = ['Pendente', 'Em produção', 'Revisão', 'Aprovado', 'Exportado'] as const;
+export const statuses = ['Pendente', 'Em produção', 'Revisão', 'Aprovado', 'Exportado', 'Concluído'] as const;
 export type Status = (typeof statuses)[number];
 export type ImportIssueSeverity = 'warning' | 'error';
 export interface ImportIssue {
